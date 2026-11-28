@@ -250,7 +250,8 @@ local commentTwins = Map(
 )
 // Only these full steps skip a line that ends with `allowLine`.
 local allowLineSteps = List("no-british-english", "no-em-dashes")
-local function globList(glob: Any): List<String> =
+// A Regex glob gives an empty list, so the twin keeps checking what it matches.
+local function globList(glob: (String | List<String> | Regex)?): List<String> =
   if (glob is String) List(glob) else if (glob is List<String>) glob else List()
 // A Markdown or text path never matches a twin's glob, so excluding it drops no check.
 local function codeExclude(p: String): Boolean = !p.endsWith(".md") && !p.endsWith(".txt")
