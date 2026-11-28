@@ -182,8 +182,15 @@ def test_glob_snippet_checks_whole_files_of_a_type(
         assert "**/vendor/**" in twin["exclude"]
 
 
+def widened(glob: str, path: str) -> str:
+    """Return a full step body that widens the glob to `glob` and excludes `path`."""
+    return (
+        f'glob = super.glob + List("{glob}"); exclude = super.exclude + List("{path}")'
+    )
+
+
 # The full step widens its glob to YAML and skips one file there.
-WIDENED = 'glob = super.glob + List("*.yaml"); exclude = super.exclude + List("a.yaml")'
+WIDENED = widened("*.yaml", "a.yaml")
 
 
 def validate(project: Path, body: str) -> subprocess.CompletedProcess[str]:
@@ -199,14 +206,26 @@ def validate(project: Path, body: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+@pytest.mark.parametrize(
+    ("glob", "path"),
+    [
+        ("*.yaml", "a.yaml"),
+        ("*.json", "apps/x.py"),
+        ("*.json", "legacy/**"),
+        # hk skips the files under an excluded directory.
+        ("*.json", "apps/frontend"),
+    ],
+)
 def test_hk_rejects_a_widened_step_that_excludes_a_path_its_twin_checks(
-    project: Path,
+    project: Path, glob: str, path: str
 ) -> None:
-    result = validate(project, f'steps {{ ["no-em-dashes"] {{ {WIDENED} }} }}\n')
+    body = widened(glob, path)
+
+    result = validate(project, f'steps {{ ["no-em-dashes"] {{ {body} }} }}\n')
 
     assert result.returncode != 0
     assert (
-        "excludes a.yaml, which no-em-dashes-comments checks. Fix: mark the line"
+        f"excludes {path}, which no-em-dashes-comments checks. Fix: mark the line"
         " spellchecker:disable-line, exclude the path from no-em-dashes-comments"
         " too, or list it in hk-frozen.pkl." in result.stderr
     )
@@ -219,15 +238,32 @@ def test_hk_omits_the_line_marker_for_a_step_that_ignores_it(project: Path) -> N
     assert "which no-emojis-comments checks. Fix: exclude the path" in result.stderr
 
 
-def test_hk_accepts_a_widened_step_that_excludes_a_markdown_file(
-    project: Path,
+@pytest.mark.parametrize("path", ["CHANGELOG.md", "apps/frontend/app.json"])
+def test_hk_accepts_a_widened_step_that_excludes_a_path_no_twin_glob_matches(
+    project: Path, path: str
 ) -> None:
-    exclude = 'exclude = super.exclude + List("CHANGELOG.md")'
-    body = f'glob = super.glob + List("*.yaml"); {exclude}'
+    body = widened("*.json", path)
 
-    result = validate(project, f'steps {{ ["no-em-dashes"] {{ {body} }} }}\n')
+    result = validate(project, f'steps {{ ["no-british-english"] {{ {body} }} }}\n')
 
     assert result.returncode == 0, result.stderr
+
+
+def test_hk_skips_a_json_file_that_a_widened_step_excludes(project: Path) -> None:
+    body = widened("*.json", "apps/frontend/app.json")
+    result = validate(project, f'steps {{ ["no-british-english"] {{ {body} }} }}\n')
+    assert result.returncode == 0, result.stderr
+    run(["git", "init", "--quiet"], project)
+    (project / "apps/frontend").mkdir(parents=True, exist_ok=True)
+    (project / "apps/frontend/app.json").write_text("{}\n")
+    (project / "apps/other.json").write_text("{}\n")
+
+    assert plan(project, "check", "apps/frontend/app.json")["no-british-english"] == (
+        "skipped"
+    )
+    assert plan(project, "check", "apps/other.json")["no-british-english"] == (
+        "included"
+    )
 
 
 def test_hk_accepts_a_widened_step_whose_twin_excludes_the_same_path(
