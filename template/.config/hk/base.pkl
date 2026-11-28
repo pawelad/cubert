@@ -130,13 +130,23 @@ steps {
   ["forbid-submodules"] = Builtins.forbid_submodules
   // Offline, so it checks relative links only. `mise run audit` checks the URLs. A root
   // `lychee.toml` layers on the shared config, which lychee would not load by itself.
+  // lychee applies its `exclude_path` only to files that it finds, so the step keeps
+  // only the files that a walk finds.
   ["lychee"] = (Builtins.lychee) {
     glob = List("*.md")
     exclude = frozenPaths
     check = """
       config='--config .config/lychee.toml'
-      if [ -f lychee.toml ]; then config="$config --config lychee.toml"; fi
-      lychee --offline --no-progress $config {{files}}
+      set -- {{files}}
+      if [ -f lychee.toml ]; then
+        config="$config --config lychee.toml"
+        found="$(lychee --offline --dump-inputs --hidden $config .)" || exit 1
+        for file do
+          shift
+          if printf '%s\\n' "$found" | grep -qFx -- "./$file"; then set -- "$@" "$file"; fi
+        done
+      fi
+      if [ "$#" -gt 0 ]; then lychee --offline --no-progress $config "$@"; fi
       """
   }
   ["mixed-line-ending"] = Builtins.mixed_line_ending
