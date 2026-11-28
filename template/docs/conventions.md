@@ -537,11 +537,8 @@ paths = List("docs/legacy/**", "tests/recorded/**")
 ```
 
 `base.pkl` adds these paths to the shared ones. hk picks up a new or edited file without
-a change to `hk.pkl`.
-
-`mise run audit` runs lychee on the whole tree, so it does not read these paths. Add
-each path to `exclude_path` in a root `lychee.toml` as `/<dir>/`, such as
-`"/docs/legacy/"`. lychee adds this list to the shared one.
+a change to `hk.pkl`. `mise run audit` reads both files too, so lychee skips the same
+paths.
 
 To skip paths in only some of those steps, loop over the shared steps in `hk.pkl`
 instead. Add a test of `name` to `when`:
