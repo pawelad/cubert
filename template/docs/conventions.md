@@ -411,9 +411,12 @@ the TOML task sets wins, and the rest come from the file. Give an override its o
 `run`: an override with only `depends` still runs the shared body after them. Replace
 `install` this way, or `setup` if the project needs more steps.
 
-A file task does not override a shared task. mise runs one file task per name and picks
-it by directory, with no warning. The `.config/mise/tasks/` file beats `mise-tasks/`.
-The `task-names` hk step fails when two task directories define the same name.
+A file task does not override a shared task. Of two files with one name, mise runs the
+file in the earlier directory, with no warning. The `.config/mise/tasks/` file beats
+`mise-tasks/`. mise drops an extension, as in `deploy.sh`, only when no file without one
+has the name. Files that then share a name, such as `deploy.sh` and `deploy.py`, all run
+at once. The `task-names` hk step fails on each such clash, in one directory or across
+directories.
 
 mise runs only one `postinstall` hook, and the hook in `.config/mise/config.toml` wins.
 Put project install steps in the `install` task.

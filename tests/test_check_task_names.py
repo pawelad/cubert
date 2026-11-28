@@ -54,6 +54,50 @@ def test_mise_tasks_dir_wins_over_the_shared_dir(tmp_path: Path) -> None:
     assert failure.startswith(".config/mise/tasks/setup: mise runs mise/tasks/setup")
 
 
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("mise-tasks/deploy.py", "mise-tasks/deploy.sh"),
+        (".config/mise/tasks/deploy.sh", "mise-tasks/deploy.py"),
+    ],
+)
+def test_extension_files_that_share_a_name_run_at_once(
+    tmp_path: Path, first: str, second: str
+) -> None:
+    task(tmp_path, first)
+    task(tmp_path, second)
+    expected = f"{first}, {second}: mise runs all of them at once for deploy"
+    assert check_task_names.failures(tmp_path) == [expected]
+
+
+@pytest.mark.parametrize(
+    ("holder", "loser"),
+    [
+        ("mise-tasks/build", "mise-tasks/build.sh"),
+        ("mise-tasks/build/_default.sh", "mise-tasks/build.py"),
+        # A plain file holds the name over an extension file in an earlier directory.
+        ("mise-tasks/build", ".config/mise/tasks/build.sh"),
+    ],
+)
+def test_exact_file_holds_the_name_over_an_extension_file(
+    tmp_path: Path, holder: str, loser: str
+) -> None:
+    task(tmp_path, holder)
+    task(tmp_path, loser)
+    expected = f"{loser}: mise runs {holder} for build, not this file"
+    assert check_task_names.failures(tmp_path) == [expected]
+
+
+def test_first_exact_file_in_one_directory_holds_the_name(tmp_path: Path) -> None:
+    task(tmp_path, "mise-tasks/check/_default.py")
+    task(tmp_path, "mise-tasks/check/_default.sh")
+    expected = (
+        "mise-tasks/check/_default.sh: mise runs mise-tasks/check/_default.py"
+        " for check, not this file"
+    )
+    assert check_task_names.failures(tmp_path) == [expected]
+
+
 def test_distinct_names_pass(tmp_path: Path) -> None:
     task(tmp_path, ".config/mise/tasks/ansible/install")
     task(tmp_path, "mise-tasks/ansible/deploy")
