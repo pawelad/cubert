@@ -182,6 +182,71 @@ def test_glob_snippet_checks_whole_files_of_a_type(
         assert "**/vendor/**" in twin["exclude"]
 
 
+# The full step widens its glob to YAML and skips one file there.
+WIDENED = 'glob = super.glob + List("*.yaml"); exclude = super.exclude + List("a.yaml")'
+
+
+def validate(project: Path, body: str) -> subprocess.CompletedProcess[str]:
+    """Write `body` as the project hk.pkl and run `hk validate` without a check."""
+    (project / "hk.pkl").write_text(HEADER + body)
+    return subprocess.run(
+        ["hk", "validate"],  # noqa: S607
+        cwd=project,
+        env=project_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_hk_rejects_a_widened_step_that_excludes_a_path_its_twin_checks(
+    project: Path,
+) -> None:
+    result = validate(project, f'steps {{ ["no-em-dashes"] {{ {WIDENED} }} }}\n')
+
+    assert result.returncode != 0
+    assert (
+        "excludes a.yaml, which no-em-dashes-comments checks. Fix: mark the line"
+        " spellchecker:disable-line, exclude the path from no-em-dashes-comments"
+        " too, or list it in hk-frozen.pkl." in result.stderr
+    )
+
+
+def test_hk_omits_the_line_marker_for_a_step_that_ignores_it(project: Path) -> None:
+    result = validate(project, f'steps {{ ["no-emojis"] {{ {WIDENED} }} }}\n')
+
+    assert result.returncode != 0
+    assert "which no-emojis-comments checks. Fix: exclude the path" in result.stderr
+
+
+def test_hk_accepts_a_widened_step_that_excludes_a_markdown_file(
+    project: Path,
+) -> None:
+    exclude = 'exclude = super.exclude + List("CHANGELOG.md")'
+    body = f'glob = super.glob + List("*.yaml"); {exclude}'
+
+    result = validate(project, f'steps {{ ["no-em-dashes"] {{ {body} }} }}\n')
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_hk_accepts_a_widened_step_whose_twin_excludes_the_same_path(
+    project: Path,
+) -> None:
+    twin = 'exclude = super.exclude + List("a.yaml")'
+    body = (
+        f'steps {{ ["no-em-dashes"] {{ {WIDENED} }}\n'
+        f'["no-em-dashes-comments"] {{ {twin} }} }}\n'
+    )
+
+    config = evaluate(project, body)
+
+    assert (
+        "a.yaml"
+        in config["hooks"]["check"]["steps"]["no-em-dashes-comments"]["exclude"]
+    )
+
+
 def loop_with_user_text(snippets: list[str]) -> str:
     """Return the frozen loop with the glob fragment in it, as the text describes."""
     loop = snippet(snippets, "for (name, step in shared.steps)")

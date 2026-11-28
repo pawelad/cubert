@@ -576,8 +576,14 @@ steps {
 ```
 
 In `mise run check`, each `-comments` twin then skips those globs, so an error prints
-once. Pkl rejects a second entry for one step in a `steps` block. With the loop above,
-define `userText` next to `frozenPaths` and set the glob inside the loop:
+once. To keep a value as written in such a file, mark its line with
+`spellchecker:disable-line`. Do not exclude the file from the widened step alone. In
+`mise run check`, the twin skips the widened glob, so no step would check the file's
+comments. hk refuses to load such a config. To skip a whole file, exclude it from the
+twin too, or list it in `hk-frozen.pkl`.
+
+Pkl rejects a second entry for one step in a `steps` block. With the loop above, define
+`userText` next to `frozenPaths` and set the glob inside the loop:
 
 ```pkl
 [name] {

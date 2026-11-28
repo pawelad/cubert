@@ -248,8 +248,12 @@ local commentTwins = Map(
   "no-em-dashes-comments", "no-em-dashes",
   "no-emojis-comments", "no-emojis"
 )
+// Only these full steps skip a line that ends with `allowLine`.
+local allowLineSteps = List("no-british-english", "no-em-dashes")
 local function globList(glob: Any): List<String> =
   if (glob is String) List(glob) else if (glob is List<String>) glob else List()
+// A Markdown or text path never matches a twin's glob, so excluding it drops no check.
+local function codeExclude(p: String): Boolean = !p.endsWith(".md") && !p.endsWith(".txt")
 
 // `check`, `fix` and `pre-commit` are implicit hooks built from `steps`.
 hooks {
@@ -257,10 +261,16 @@ hooks {
     steps {
       for (twin, full in commentTwins) {
         when (module.steps[twin].exclude is List) {
-          [twin] = (module.steps[twin]) {
-            exclude = super.exclude
-              + globList(module.steps[full].glob).filter((g) -> !proseFiles.contains(g))
-          }
+          // A path that only the widened full step excludes would then lose its comment check.
+          [twin] =
+            let (widened = globList(module.steps[full].glob).filter((g) -> !proseFiles.contains(g)))
+            let (fullOnly = globList(module.steps[full].exclude).filter((p) -> codeExclude(p) && !(module.steps[twin].exclude as List).contains(p)))
+            let (marker = if (allowLineSteps.contains(full)) "mark the line spellchecker:disable-line, " else "")
+            if (!widened.isEmpty && !fullOnly.isEmpty)
+              throw("\(full) widens its glob and excludes \(fullOnly.join(", ")), which \(twin) checks. Fix: \(marker)exclude the path from \(twin) too, or list it in hk-frozen.pkl.")
+            else (module.steps[twin]) {
+              exclude = super.exclude + widened
+            }
         }
       }
     }
