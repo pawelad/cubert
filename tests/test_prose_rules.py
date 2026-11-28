@@ -88,6 +88,65 @@ def test_em_dash_fixer_leaves_marked_lines_as_written(
     assert path.read_text() == f"{marked}\n{line.replace(EM_DASH, '-')}\n"
 
 
+CLOSED_MARKERS = [
+    ("notes.md", f"<!-- {MARKER} -->"),
+    ("page.j2", f"{{# {MARKER} #}}"),
+    ("site.css", f"/* {MARKER} */"),
+    ("query.sql", f"-- {MARKER}"),
+]
+
+
+@pytest.mark.parametrize(("name", "marker"), CLOSED_MARKERS)
+@pytest.mark.parametrize("step", ["no-british-english", "no-em-dashes"])
+def test_prose_check_skips_a_marker_in_any_comment_style(
+    tmp_path: Path,
+    steps: dict[str, dict[str, Any]],
+    step: str,
+    name: str,
+    marker: str,
+) -> None:
+    path = tmp_path / name
+    path.write_text(f"The card color is grey, {EM_DASH} as the API says. {marker}\n")
+
+    assert run_step(steps[step]["check"], path).returncode == 0
+
+
+@pytest.mark.parametrize(("name", "marker"), CLOSED_MARKERS)
+def test_em_dash_fixer_leaves_a_marker_with_a_closer_as_written(
+    tmp_path: Path, steps: dict[str, dict[str, Any]], name: str, marker: str
+) -> None:
+    path = tmp_path / name
+    marked = f"One {EM_DASH} two. {marker}\n"
+    path.write_text(marked)
+
+    assert run_step(steps["no-em-dashes"]["fix"], path).returncode == 0
+
+    assert path.read_text() == marked
+
+
+@pytest.mark.skipif(shutil.which("typos") is None, reason="needs typos on PATH")
+@pytest.mark.parametrize(
+    ("name", "marker"), [*CLOSED_MARKERS, ("app.py", f"# {MARKER}")]
+)
+def test_typos_skips_a_marker_in_any_comment_style(
+    tmp_path: Path, name: str, marker: str
+) -> None:
+    path = tmp_path / name
+    path.write_text(f"teh {marker}\nteh\n")  # spellchecker:disable-line
+    config = ROOT / "template/.config/typos.toml"
+
+    result = subprocess.run(  # noqa: S603
+        ["typos", "--config", str(config), "--format", "brief", name],  # noqa: S607
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    flagged = [line.split(":")[:2] for line in result.stdout.splitlines()]
+    assert flagged == [[name, "2"]]
+
+
 @pytest.mark.parametrize(
     ("twin", "full"),
     [

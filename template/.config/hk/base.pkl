@@ -35,7 +35,8 @@ local commentFiles = codeFiles + List("*.css")
 local commentLine = "^[[:space:]]*(#|//|--|/\\*|\\*)"
 // The marker that typos honors. It keeps a value that an external API defines, such as
 // a color name in British English, out of the American English and em dash rules too.
-local allowLine = "spellchecker:disable-line$"
+// A comment closer, such as `-->` or `*/`, can follow it.
+local allowLine = "spellchecker:disable-line[^[:alnum:]_]*$"
 local skipAllowed = "| grep -v -- '\(allowLine)'"
 
 steps {
