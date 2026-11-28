@@ -118,6 +118,8 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
   - **Batch**: commit each finished section; the user reviews at the end.
 - Fold a follow-up into an unpushed commit: `git commit --fixup`, then
   `git rebase --autosquash`.
+- Do not commit a `mise run format` fix on its own. Fold it into the unpushed commit
+  that it fixes: amend the last commit, or use `--fixup`.
 - If another session staged files, commit with `git commit -- <paths>`. If it staged a
   file you edited, use a temporary `GIT_INDEX_FILE`: `git read-tree HEAD`, then
   `git apply --cached`.
