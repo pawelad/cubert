@@ -530,7 +530,15 @@ JSON, are skipped. Paths named `fixtures`, `testdata`, `__snapshots__`, `generat
 `vendor` are skipped too. Skip another path in one step with
 `steps { ["typos"] { exclude = super.exclude + List("docs/legacy/**") } }`. `super`
 keeps the shared paths. `.config/hk/frozen.pkl` lists them. To skip paths in every step
-that skips those, loop over the shared steps in the `steps` block of `hk.pkl`:
+that skips those, list them in a root `hk-frozen.pkl`:
+
+```pkl
+paths = List("docs/legacy/**", "tests/recorded/**")
+```
+
+`base.pkl` adds these paths to the shared ones. hk picks up a new or edited file without
+a change to `hk.pkl`. To skip paths in only some of those steps, loop over the shared
+steps in `hk.pkl` instead. Add a test of `name` to `when`:
 
 ```pkl
 import ".config/hk/cubert.pkl" as shared

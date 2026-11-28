@@ -113,6 +113,63 @@ def test_hk_skips_the_frozen_loop_paths(project: Path, snippets: list[str]) -> N
     assert "docs/legacy/old.md" not in output
 
 
+def plan(project: Path, hook: str, path: str) -> dict[str, str]:
+    """Return each step's planned status when hk runs `hook` on `path`."""
+    result = subprocess.run(  # noqa: S603
+        ["hk", "run", hook, "--plan", "--json", path],  # noqa: S607
+        cwd=project,
+        env=project_env(),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    steps = json.loads(result.stdout)["steps"]
+    return {step["name"]: step["status"] for step in steps}
+
+
+def test_hk_keeps_the_shared_frozen_paths_beside_the_frozen_loop(
+    project: Path, snippets: list[str]
+) -> None:
+    # The loop snippet defines a `local frozenPaths`, which must not hide base.pkl's.
+    evaluate(project, snippet(snippets, "for (name, step in shared.steps)"))
+    run(["git", "init", "--quiet"], project)
+
+    steps = plan(project, "check", "lib/vendor/a.md")
+
+    assert steps["typos"] == "skipped"
+    assert steps["no-emojis"] == "skipped"
+
+
+def test_hk_frozen_snippet_skips_its_paths_in_the_frozen_steps(
+    project: Path, snippets: list[str]
+) -> None:
+    run(["git", "init", "--quiet"], project)
+    (project / "hk.pkl").write_text(HEADER)
+    (project / "docs/legacy").mkdir(parents=True, exist_ok=True)
+    (project / "docs/legacy/old.md").write_text("old\n")
+    frozen = project / "hk-frozen.pkl"
+    frozen.unlink(missing_ok=True)
+    # hk caches the config, so the first plan proves that a new file reaches the cache.
+    assert plan(project, "check", "docs/legacy/old.md")["typos"] == "included"
+    frozen.write_text(snippet(snippets, "paths = List("))
+    try:
+        for hook in ("check", "pre-commit"):
+            steps = plan(project, hook, "docs/legacy/old.md")
+            assert steps["typos"] == "skipped"
+            assert steps["no-em-dashes"] == "skipped"
+            assert steps["dprint"] == "included"
+        why = run(
+            ["hk", "run", "check", "--why", "typos", "docs/legacy/old.md"], project
+        )
+        assert "no files matched filters" in why
+        # mise run format runs pkl, which calls the flatMap only on a found file.
+        config = json.loads(run(["pkl", "eval", "--format", "json", "hk.pkl"], project))
+        assert "docs/legacy/**" in config["steps"]["typos"]["exclude"]
+    finally:
+        frozen.unlink()
+    assert plan(project, "check", "docs/legacy/old.md")["typos"] == "included"
+
+
 def test_glob_snippet_checks_whole_files_of_a_type(
     project: Path, snippets: list[str]
 ) -> None:
