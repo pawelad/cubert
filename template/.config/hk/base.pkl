@@ -34,7 +34,7 @@ local commentFiles = codeFiles + List("*.css")
 // a regex cannot tell them from a `#` or `"""` inside a string.
 local commentLine = "^[[:space:]]*(#|//|--|/\\*|\\*)"
 // The marker that typos honors. It keeps a value that an external API defines, such as
-// a color name in British English, out of the prose rules too.
+// a color name in British English, out of the American English and em dash rules too.
 local allowLine = "spellchecker:disable-line$"
 local skipAllowed = "| grep -v -- '\(allowLine)'"
 
