@@ -537,8 +537,14 @@ paths = List("docs/legacy/**", "tests/recorded/**")
 ```
 
 `base.pkl` adds these paths to the shared ones. hk picks up a new or edited file without
-a change to `hk.pkl`. To skip paths in only some of those steps, loop over the shared
-steps in `hk.pkl` instead. Add a test of `name` to `when`:
+a change to `hk.pkl`.
+
+`mise run audit` runs lychee on the whole tree, so it does not read these paths. Add
+each path to `exclude_path` in a root `lychee.toml` as `/<dir>/`, such as
+`"/docs/legacy/"`. lychee adds this list to the shared one.
+
+To skip paths in only some of those steps, loop over the shared steps in `hk.pkl`
+instead. Add a test of `name` to `when`:
 
 ```pkl
 import ".config/hk/cubert.pkl" as shared
@@ -558,9 +564,11 @@ steps {
 Loop over `shared.steps`, not `super.steps`. hk's evaluator skips a loop over
 `super.steps` with no error.
 
-`mise run audit` runs lychee on the whole tree, so it does not read these globs. Add
-each path to `exclude_path` in a root `lychee.toml` as `/<dir>/`, such as
-`"/docs/legacy/"`. lychee adds this list to the shared one.
+To check an exclude, `hk-frozen.pkl` or loop change, ask hk for its plan on a file.
+`pkl eval` can differ from hk's evaluator, so it does not prove the change:
+
+- `hk run <hook> --plan --json <file>` lists each step as `included` or `skipped`.
+- `hk run <hook> --why <step> <file>` prints why hk includes or skips one step.
 
 Some strings in code and config files reach users, such as notification text in YAML or
 dashboard labels in Jinja templates. To check whole files of a type, add its glob to
