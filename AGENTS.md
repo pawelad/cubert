@@ -112,8 +112,8 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
   25 per description.
 - American English. No em dashes and no emojis, in chat too.
 - Lead with the result. No recap or narration.
-- Number suggestions and give each a do/skip call. A skip needs a concrete cost, not low
-  urgency.
+- Number suggestions. Mark finished work "Done". Give open work a do/skip call. A skip
+  needs a concrete cost, not low urgency.
 - Summarize each report in chat. Publish an Artifact only when the user's live message
   asks for one.
 - Write a short prompt for work that needs a fresh session. After a long review, hand
