@@ -111,6 +111,7 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - ASD-STE100: active voice, one idea per sentence, at most 20 words per instruction and
   25 per description.
 - American English. No em dashes and no emojis, in chat too.
+- Do not hard-wrap text that you post to GitHub, such as issue and PR bodies.
 - Lead with the result. No recap or narration.
 - Number suggestions. Mark finished work "Done". Give open work a do/skip call. A skip
   needs a concrete cost, not low urgency.
