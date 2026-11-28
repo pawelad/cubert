@@ -4,6 +4,41 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.5.0] - 2026-11-28
+
+### Breaking Changes
+
+#### Checks
+
+- Stop with an error when a widened prose step excludes a file whose comments would then
+  go unchecked
+  ([aaea7e8](https://github.com/pawelad/cubert/commit/aaea7e85119a8ba4ec316ac9cbf74f0d08113afb))
+
+### Features
+
+#### Checks
+
+- Read a project's frozen paths from a root hk-frozen.pkl, so every frozen step skips
+  them
+  ([9dc1e5f](https://github.com/pawelad/cubert/commit/9dc1e5f767c0159db7eaf5c5c96d416fa242629a))
+
+#### Agent rules
+
+- Fold a fix from mise run format into the commit it fixes, not a commit of its own
+  ([1df7dbc](https://github.com/pawelad/cubert/commit/1df7dbc1fbafa5cc8c8076af5f62091c5d56974c))
+- Mark finished work as "Done", so a do/skip call names only open work
+  ([8d15468](https://github.com/pawelad/cubert/commit/8d15468618f447cee498c71d4328c9b5ba5764ca))
+- Post unwrapped text to GitHub, so issue and PR bodies render without ragged line
+  breaks
+  ([ae7aea5](https://github.com/pawelad/cubert/commit/ae7aea5d1dafd7ef8b09b7191c6f8ca159bed6d9))
+
+### Bug Fixes
+
+#### Agent rules
+
+- Review only the current branch's commits, not every commit missing from origin/main
+  ([9890f6e](https://github.com/pawelad/cubert/commit/9890f6e00b670d81ce3bc983227715515d7c380b))
+
 ## [0.4.1] - 2026-11-27
 
 ### Bug Fixes
