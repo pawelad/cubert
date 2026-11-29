@@ -404,7 +404,17 @@ again with `gh workflow enable opentofu-state-backup.yml`.
 - File tasks run in the project root, from any directory.
 - mise sets a `usage_*` variable for each `#USAGE` arg and flag. A list arg holds
   shell-quoted words, such as `'a\(b\)'`. A file task reads a list from `"$@"`, which
-  also holds the flags. A TOML task gets no `$@`.
+  also holds the flags. A TOML task gets no `$@`. It sets the list as its arguments with
+  `eval`, which is safe because mise quotes each word:
+
+  ```toml
+  [tasks."test:scripts"]
+  usage = 'arg "[files]..." help="Test files (default: scripts/)"'
+  run = '''
+  eval "set -- ${usage_files:-scripts/}"
+  pytest "$@"
+  '''
+  ```
 
 ### Overriding a shared task
 
