@@ -584,7 +584,8 @@ steps {
 ```
 
 In `mise run check`, each `-comments` twin then skips those globs, so an error prints
-once. To keep a value as written in such a file, mark its line with
+once. The other hooks keep fail-fast, so they stop at the first error, and the twins
+still run on those globs. To keep a value as written in such a file, mark its line with
 `spellchecker:disable-line`. Do not exclude a file that the twin's glob matches, such as
 a `*.yaml` file, or a directory from the widened step alone. In `mise run check`, the
 twin skips the widened glob, so no step would check the file's comments. hk refuses to
