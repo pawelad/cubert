@@ -247,7 +247,10 @@ steps {
   }
   ["yamllint"] = Builtins.yamllint
   // Security audits for workflows and actions: injection, credentials, pinning.
-  ["zizmor"] = Builtins.zizmor
+  ["zizmor"] = (Builtins.zizmor) {
+    check { command { argv = List(".config/hk/checks/check_zizmor.py", "{{files}}") } }
+    fix { command { argv = List(".config/hk/checks/check_zizmor.py", "--fix", "{{files}}") } }
+  }
 }
 
 // A project can widen a full-file prose glob. `mise run check` turns off fail-fast, so

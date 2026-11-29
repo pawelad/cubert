@@ -22,8 +22,8 @@ steps {
   // the git root, so their tag refs pass here and the renders check their lockfiles.
   ["zizmor-template"] = (builtins.zizmor) {
     glob = List("template/.github/workflows/*.yml")
-    check { command { argv = List("zizmor", "--no-progress", "--config", ".config/zizmor-template.yml", "{{files}}") } }
-    fix { command { argv = List("zizmor", "--no-progress", "--config", ".config/zizmor-template.yml", "--fix", "{{files}}") } }
+    check { command { argv = List(".config/hk/checks/check_zizmor.py", "--config", ".config/zizmor-template.yml", "{{files}}") } }
+    fix { command { argv = List(".config/hk/checks/check_zizmor.py", "--config", ".config/zizmor-template.yml", "--fix", "{{files}}") } }
   }
   // lychee.toml excludes template/, and lychee warns on each excluded file that hk passes.
   ["lychee"] {
