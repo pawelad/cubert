@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.5.2] - 2026-11-29
+
+### Bug Fixes
+
+#### Checks
+
+- Skip a line in the British English and em dash rules only when
+  spellchecker:disable-line ends it in a comment, as typos does
+  ([8638490](https://github.com/pawelad/cubert/commit/8638490644ae4d281ff69a36fbde6c92526d1191))
+
+#### Tasks
+
+- Pass a test file or tool name with a space, bracket or parenthesis to test:typescript,
+  test:python and upgrade
+  ([eba6ea9](https://github.com/pawelad/cubert/commit/eba6ea9eeda3ce0929cefb057f5287a04171ec69))
+
 ## [0.5.1] - 2026-11-29
 
 ### Bug Fixes
