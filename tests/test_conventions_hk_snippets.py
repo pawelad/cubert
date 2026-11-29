@@ -88,7 +88,8 @@ def test_frozen_loop_snippet_excludes_the_paths_from_shared_steps(
     config = evaluate(project, snippet(snippets, "for (name, step in shared.steps)"))
 
     assert "docs/legacy/**" in config["steps"]["typos"]["exclude"]
-    assert "docs/legacy/**" not in config["steps"]["dprint"].get("exclude", [])
+    assert "docs/legacy/**" in config["steps"]["dprint"]["exclude"]
+    assert "docs/legacy/**" not in config["steps"]["yamllint"].get("exclude", [])
 
 
 def test_hk_skips_the_frozen_loop_paths(project: Path, snippets: list[str]) -> None:
@@ -157,7 +158,7 @@ def test_hk_frozen_snippet_skips_its_paths_in_the_frozen_steps(
             steps = plan(project, hook, "docs/legacy/old.md")
             assert steps["typos"] == "skipped"
             assert steps["no-em-dashes"] == "skipped"
-            assert steps["dprint"] == "included"
+            assert steps["dprint"] == "skipped"
         why = run(
             ["hk", "run", "check", "--why", "typos", "docs/legacy/old.md"], project
         )
@@ -168,6 +169,37 @@ def test_hk_frozen_snippet_skips_its_paths_in_the_frozen_steps(
     finally:
         frozen.unlink()
     assert plan(project, "check", "docs/legacy/old.md")["typos"] == "included"
+
+
+def test_dprint_leaves_a_file_under_a_hk_frozen_path_as_written(
+    project: Path, snippets: list[str]
+) -> None:
+    run(["git", "init", "--quiet"], project)
+    (project / "hk.pkl").write_text(HEADER)
+    (project / "docs/legacy").mkdir(parents=True, exist_ok=True)
+    frozen_file = project / "docs/legacy/recorded.json"
+    frozen_file.write_text('{"a":1,   "b":2}\n')
+    other = project / "other.json"
+    other.write_text('{"a":1,   "b":2}\n')
+    frozen = project / "hk-frozen.pkl"
+    frozen.write_text(snippet(snippets, "paths = List("))
+    try:
+        run(["hk", "fix", "--step", "dprint", str(frozen_file), str(other)], project)
+    finally:
+        frozen.unlink()
+
+    assert frozen_file.read_text() == '{"a":1,   "b":2}\n'
+    assert other.read_text() == '{ "a": 1, "b": 2 }\n'
+
+
+def test_dprint_config_excludes_every_shared_frozen_path(project: Path) -> None:
+    # An editor runs dprint without hk, so only dprint.json keeps it off these paths.
+    frozen = json.loads(
+        run(["pkl", "eval", "--format", "json", ".config/hk/frozen.pkl"], project)
+    )
+    config = json.loads((project / ".config/dprint.json").read_text())
+
+    assert set(frozen["paths"]) <= set(config["excludes"])
 
 
 def test_glob_snippet_checks_whole_files_of_a_type(

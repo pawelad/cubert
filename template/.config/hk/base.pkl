@@ -93,7 +93,11 @@ steps {
       fi
       """
   }
-  ["dprint"] = Builtins.dprint
+  // `.config/dprint.json` lists the shared paths for a direct `dprint fmt`, such as an
+  // editor's. Only hk reads a project's `hk-frozen.pkl`.
+  ["dprint"] = (Builtins.dprint) {
+    exclude = frozenPaths
+  }
   ["executable-shebangs"] = new Step {
     glob = List("**/*")
     // A Jinja template runs only after Ansible renders it, which sets the mode there.

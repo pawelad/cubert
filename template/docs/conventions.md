@@ -543,7 +543,9 @@ paths = List("docs/legacy/**", "tests/recorded/**")
 
 `base.pkl` adds these paths to the shared ones. hk picks up a new or edited file without
 a change to `hk.pkl`. `mise run audit` reads both files too, so lychee skips the same
-paths.
+paths. The `dprint` step skips them too, so `mise run format` keeps the files as
+written. `.config/dprint.json` excludes the shared paths for a direct `dprint fmt`, such
+as an editor's. To keep an editor off a project path, add it to `dprint.json` too.
 
 To skip paths in only some of those steps, loop over the shared steps in `hk.pkl`
 instead. Add a test of `name` to `when`:
