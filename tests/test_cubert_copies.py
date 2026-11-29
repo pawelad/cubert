@@ -39,7 +39,7 @@ def test_codeowners_matches_the_template() -> None:
     assert own == shipped.replace("[[ github_user ]]", "pawelad")
 
 
-def test_worktrunk_config_matches_the_template_without_feature_blocks() -> None:
+def test_worktrunk_config_matches_the_template_plus_its_prompt_lines() -> None:
     # A copy, because the template's file is rendered. cubert has no OpenTofu.
     shipped, depth = [], 0
     for line in (ROOT / "template/.config/wt.toml.jinja").read_text().splitlines():
@@ -50,5 +50,9 @@ def test_worktrunk_config_matches_the_template_without_feature_blocks() -> None:
         elif depth == 0:
             shipped.append(line)
     own = (ROOT / ".config/wt.toml").read_text().splitlines()
+    # A merged file: cubert, like each project with areas, ends the prompt with them.
+    end = shipped.index('"""', shipped.index('template-append = """'))
+    project = [line for line in own if line not in shipped]
 
-    assert own == shipped
+    assert all(line.startswith("- ") for line in project)
+    assert own == shipped[:end] + project + shipped[end:]

@@ -114,3 +114,47 @@ def test_a_project_cliff_toml_without_areas_passes(tmp_path: Path) -> None:
 
 def test_no_cliff_toml_passes(tmp_path: Path) -> None:
     assert run(tmp_path, tmp_path / "cliff.toml", "fix: rename a spot") == 0
+
+
+def prompt(tmp_path: Path, lines: str) -> Path:
+    path = tmp_path / "wt.toml"
+    path.write_text(f'[commit.generation]\ntemplate-append = """\n{lines}"""\n')
+    return path
+
+
+def test_prompt_mode_names_each_area_that_the_commit_prompt_misses(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cliff = cliff_with_areas(tmp_path, '"map", "spots", "ci:CI"')
+    wt_toml = prompt(tmp_path, "- Scope with an area: map, spots-admin.\n")
+
+    status = check.main(["--prompt", str(wt_toml)], cliff_toml=cliff)
+
+    error = capsys.readouterr().err
+    assert status == 1
+    assert "names no spots, ci," in error
+    assert "users see: map, spots, ci." in error
+
+
+def test_prompt_mode_passes_when_the_commit_prompt_names_every_area(
+    tmp_path: Path,
+) -> None:
+    cliff = cliff_with_areas(tmp_path, '"map", "ci:CI"')
+    wt_toml = prompt(tmp_path, "- Scope with an area that users see: map, ci.\n")
+
+    assert check.main(["--prompt", str(wt_toml)], cliff_toml=cliff) == 0
+
+
+def test_prompt_mode_passes_without_areas(tmp_path: Path) -> None:
+    cliff = tmp_path / "cliff.toml"
+    cliff.write_text(CLIFF)
+
+    assert check.main(["--prompt", str(prompt(tmp_path, ""))], cliff_toml=cliff) == 0
+
+
+def test_cubert_commit_prompt_names_every_area() -> None:
+    cliff = ROOT / "cliff.toml"
+
+    assert (
+        check.main(["--prompt", str(ROOT / ".config/wt.toml")], cliff_toml=cliff) == 0
+    )

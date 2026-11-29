@@ -83,6 +83,11 @@ steps {
     exclude = List("**/migrations/**")
     check = ".config/hk/checks/check_comment_length.py {{files}}"
   }
+  // The LLM that writes a commit message reads only the worktrunk prompt for its scope.
+  ["commit-prompt-areas"] = new Step {
+    glob = List("cliff.toml", ".config/wt.toml")
+    check = ".config/hk/checks/check_commit_scope.py --prompt .config/wt.toml"
+  }
   ["destroyed-symlinks"] = Builtins.destroyed_symlinks
   ["docs-no-todo"] = new Step {
     glob = List("docs/**/*.md")

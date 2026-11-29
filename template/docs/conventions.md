@@ -302,6 +302,9 @@ With areas, the `changelog-scope` commit hook and the PR title job reject a `fea
 `fix`, `perf` or breaking commit without an area scope or a tooling scope. A breaking
 commit has a `!` or a `BREAKING CHANGE:` footer, of any type. The tooling scopes are the
 ones that the `commit_parsers` skip. An empty list, the default, checks nothing.
+Worktrunk's commit prompt must name each area too, or its LLM guesses the scope. The
+`commit-prompt-areas` hk step fails until `template-append` in `.config/wt.toml` lists
+them, and prints the line to add.
 
 ### Operator credentials
 

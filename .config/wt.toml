@@ -14,6 +14,7 @@ template-append = """
 - A feat, fix or perf subject describes the change that a user sees.
 - Use active voice, one idea per sentence, and American English.
 - No em dashes, no emojis, no Co-Authored-By trailers.
+- Scope a feat, fix or perf with an area that users see: checks, ci, tasks, release, audit, opentofu, ansible, openspec, template, agents.
 """
-# Worktrunk reads commit guidance from this file only. Add project rules, such as the
-# changelog areas to scope with, at the end of template-append.
+# Worktrunk reads commit guidance from this file only. Add project rules at the end of
+# template-append. The commit-prompt-areas hk step requires each cliff.toml area there.

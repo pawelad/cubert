@@ -142,7 +142,8 @@ them. These tests read the template itself:
 - `test_update_ownership.py` renders two releases and checks what an update does to an
   edited, deleted and removed file of each kind.
 - `test_cubert_copies.py` fails when cubert's copies of the PR title workflow,
-  `CODEOWNERS`, `.gitignore` or `.config/wt.toml` drift from the template's.
+  `CODEOWNERS`, `.gitignore` or `.config/wt.toml` drift from the template's. The
+  `wt.toml` copy adds cubert's areas at the end of `template-append`.
 - `test_render.py` renders a project with awkward answers and parses the output.
 - `test_conventions_hk_snippets.py` renders a project and evaluates each `hk.pkl`
   snippet in `conventions.md` with hk and Pkl.

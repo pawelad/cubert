@@ -49,7 +49,8 @@ Copy from GitHub, not from a local clone. Copier records the source in
      rule replaces, such as one that limits `fnox exec --no-redact` to one file. Two
      rules for one action disagree.
    - `wt.toml` hooks become `.worktreeinclude`, `.worktreelinks` and the `install` task.
-     Project commit guidance, such as area scopes, goes at the end of `template-append`.
+     Project commit guidance goes at the end of `template-append`. With `cliff.toml`
+     areas, the `commit-prompt-areas` hk step requires a line that names them.
    - yamllint relaxations go in the project's `.yamllint`, which extends
      `.config/yamllint.yaml`.
    - Delete an old config that a template file replaces, such as `.dclintrc` next to
