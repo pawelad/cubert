@@ -111,6 +111,27 @@ def test_prose_check_skips_a_marker_in_any_comment_style(
     assert run_step(steps[step]["check"], path).returncode == 0
 
 
+@pytest.mark.parametrize("step", ["no-british-english", "no-em-dashes"])
+def test_prose_check_flags_a_bare_marker_outside_a_comment(
+    tmp_path: Path, steps: dict[str, dict[str, Any]], step: str
+) -> None:
+    path = tmp_path / "notes.md"
+    path.write_text(f"The card color is grey, {EM_DASH} as the API says. {MARKER}\n")
+
+    assert run_step(steps[step]["check"], path).returncode == 1
+
+
+def test_em_dash_fixer_rewrites_a_line_with_a_bare_marker(
+    tmp_path: Path, steps: dict[str, dict[str, Any]]
+) -> None:
+    path = tmp_path / "notes.md"
+    path.write_text(f"One {EM_DASH} two. {MARKER}\n")
+
+    assert run_step(steps["no-em-dashes"]["fix"], path).returncode == 0
+
+    assert path.read_text() == f"One - two. {MARKER}\n"
+
+
 @pytest.mark.parametrize(("name", "marker"), CLOSED_MARKERS)
 def test_em_dash_fixer_leaves_a_marker_with_a_closer_as_written(
     tmp_path: Path, steps: dict[str, dict[str, Any]], name: str, marker: str
