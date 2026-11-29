@@ -4,6 +4,37 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.5.3] - 2026-11-29
+
+### Features
+
+#### Checks
+
+- Fail when the worktrunk commit prompt misses a changelog area
+  ([bc657a1](https://github.com/pawelad/cubert/commit/bc657a1a4abb8a7271141388c53a73c041710867))
+
+#### OpenTofu
+
+- Name the check:opentofu data dir in OPENTOFU_VALIDATE_DATA_DIR
+  ([c63a6d6](https://github.com/pawelad/cubert/commit/c63a6d6c884c51ff7706f2a88b4468cfd966a137))
+
+### Bug Fixes
+
+#### Checks
+
+- Print nothing from the mypy step on a clean run, and keep its full output on a failure
+  ([5f15dfd](https://github.com/pawelad/cubert/commit/5f15dfd2a1196d12c3640e2160fd5847a43d5cf4))
+- Print nothing from the zizmor step on a clean run, and keep its findings and other
+  warnings
+  ([f943a32](https://github.com/pawelad/cubert/commit/f943a32b62f5656250027ee75d80be5930e7d3c9))
+- Keep mise run format from rewriting JSON, YAML and Markdown under a frozen path
+  ([c45c4e8](https://github.com/pawelad/cubert/commit/c45c4e84a611db1abb7aa65ec90a2ea8e0ac9e45))
+
+#### Tasks
+
+- Keep node on its LTS line in mise run upgrade
+  ([8a0d52b](https://github.com/pawelad/cubert/commit/8a0d52badbd0d6cb481b8e90eba4cee53dd690d3))
+
 ## [0.5.2] - 2026-11-29
 
 ### Bug Fixes
