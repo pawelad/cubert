@@ -8,7 +8,7 @@ if [ -n "${TF_PLUGIN_CACHE_DIR:-}" ]; then mkdir -p "$TF_PLUGIN_CACHE_DIR"; fi
 
 # Validation needs the providers but not the state backend or its credentials. Its own
 # data dir keeps `-backend=false` from replacing the backend that `opentofu:init` set up.
-export TF_DATA_DIR=.terraform-validate
+export TF_DATA_DIR="$OPENTOFU_VALIDATE_DATA_DIR"
 # Read-only, so a check never rewrites the lock file for this machine's platform.
 if ! log="$(tofu init -backend=false -input=false -lockfile=readonly 2>&1)"; then
   echo "$log" >&2

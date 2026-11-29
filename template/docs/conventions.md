@@ -184,9 +184,11 @@ backend and needs the operator's login. With `secrets_provider: proton-pass`, a
 `pass-cli info` finds no session. It sets `FNOX_NON_INTERACTIVE=1`, so it never waits on
 a login prompt. Put a project's own `post-start` hooks in that table, because a second
 `[post-start]` header is a TOML error. `check:opentofu` validates with
-`init -backend=false` in its own data directory (`.terraform-validate`), so it needs no
-credentials and leaves the real `.terraform` alone. Run `mise run opentofu:init` once
-per checkout before a plan or apply.
+`init -backend=false` in its own data directory, so it needs no credentials and leaves
+the real `.terraform` alone. `OPENTOFU_VALIDATE_DATA_DIR` names that directory in the
+OpenTofu directory (`.terraform-validate`). A project test that reuses its providers
+reads the variable, so `TF_DATA_DIR` points at the same directory. Run
+`mise run opentofu:init` once per checkout before a plan or apply.
 
 `check:opentofu` never changes `.terraform.lock.hcl`, and it fails when the lock file
 lacks a provider. `mise run opentofu:lock` then adds the hashes for macOS and Linux,

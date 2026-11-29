@@ -4,11 +4,18 @@ from __future__ import annotations
 
 import os
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
 
 from tests.support import project_env, render_template
+
+
+def validate_data_dir(project: Path) -> str:
+    config = tomllib.loads((project / ".config/mise/config.toml").read_text())
+    name: str = config["env"]["OPENTOFU_VALIDATE_DATA_DIR"]
+    return name
 
 
 @pytest.mark.parametrize("task", ["check/opentofu", "opentofu/lock", "opentofu/init"])
@@ -25,6 +32,7 @@ def test_task_creates_a_missing_provider_cache(tmp_path: Path, task: str) -> Non
         PATH=f"{tools}{os.pathsep}{env['PATH']}",
         TF_PLUGIN_CACHE_DIR=str(cache),
         usage_upgrade="true",
+        OPENTOFU_VALIDATE_DATA_DIR=validate_data_dir(project),
         # Skip the mise exec rerun that loads the OpenTofu env.
         OPENTOFU_TASK_ENV="1",
     )
@@ -40,3 +48,37 @@ def test_task_creates_a_missing_provider_cache(tmp_path: Path, task: str) -> Non
 
     assert result.returncode == 0, result.stderr
     assert cache.is_dir()
+
+
+@pytest.mark.parametrize("task", ["check/opentofu", "opentofu/lock"])
+def test_backend_free_init_uses_the_ignored_validate_data_dir(
+    tmp_path: Path, task: str
+) -> None:
+    project = render_template(tmp_path, opentofu="true", openspec="none")
+    name = validate_data_dir(project)
+    script = (project / ".config/mise/tasks" / task).read_text()
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    calls = tmp_path / "calls"
+    (tools / "tofu").write_text(f'#!/bin/sh\necho "$TF_DATA_DIR $1" >> {calls}\n')
+    (tools / "tofu").chmod(0o755)
+    env = project_env()
+    env.update(
+        PATH=f"{tools}{os.pathsep}{env['PATH']}",
+        usage_upgrade="true",
+        OPENTOFU_VALIDATE_DATA_DIR=name,
+        OPENTOFU_TASK_ENV="1",
+    )
+
+    result = subprocess.run(  # noqa: S603
+        ["bash", "-c", script],  # noqa: S607
+        cwd=project / "opentofu",
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert f"{name} init" in calls.read_text().splitlines()
+    assert f"opentofu/{name}/" in (project / ".gitignore").read_text().splitlines()

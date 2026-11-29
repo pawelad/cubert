@@ -9,7 +9,7 @@ if [ -n "${TF_PLUGIN_CACHE_DIR:-}" ]; then mkdir -p "$TF_PLUGIN_CACHE_DIR"; fi
 
 # `providers lock` keeps a locked version, so a changed constraint needs `init -upgrade`.
 if [ "${usage_upgrade:-false}" = "true" ]; then
-  TF_DATA_DIR=.terraform-validate tofu init -backend=false -input=false -upgrade >/dev/null
+  TF_DATA_DIR="$OPENTOFU_VALIDATE_DATA_DIR" tofu init -backend=false -input=false -upgrade >/dev/null
 fi
 # `tofu init` locks only this machine's platform, so CI on Linux would change the file.
 tofu providers lock \
