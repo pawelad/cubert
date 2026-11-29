@@ -111,6 +111,19 @@ def test_names_mode_adds_a_tool_from_its_channel(
     )
 
 
+def test_channels_mode_prints_each_pinned_channel_tool(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / ".config/mise").mkdir(parents=True)
+    (tmp_path / ".config/mise/required-tools").write_text("hk\nnode@lts\nbun@lts\n")
+    # bun still holds its seed, which setup pins: upgrade has no version to compare.
+    config = '[tools]\nhk = "2.11.1"\nnode = "24.11.0"\nbun = "lts"\n'
+    (tmp_path / "mise.toml").write_text(config)
+    monkeypatch.chdir(tmp_path)
+    status = check_required_tools.main(["--channels"])
+    assert (status, capsys.readouterr().out) == (0, "node lts 24.11.0\n")
+
+
 def test_channel_is_not_part_of_the_tool_name() -> None:
     config = '[tools]\nnode = "24.11.0"\n'
     assert check_required_tools.missing("node@lts\n", config) == []

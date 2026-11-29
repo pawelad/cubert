@@ -812,10 +812,14 @@ Notes:
 - `mise run upgrade` bumps the tools in `mise.toml` (`mise upgrade --bump --no-global`),
   then, with the Docker option, the Dockerfile `ARG <TOOL>_VERSION` defaults that copy
   them.
+- A tool that `.config/mise/required-tools` adds from a channel, such as `node@lts`,
+  stays on that channel. The task pins it to `mise latest node@lts`, not to the newest
+  major. A pin newer than the channel stays.
 - To keep a tool at its version, list it in `UPGRADE_EXCLUDE` under `[env]` in
   `mise.toml`, such as `UPGRADE_EXCLUDE = "node"` when Node sets an image runtime.
   Separate names with spaces. A name that no project mise config requests fails the
-  task. `mise run upgrade node` still bumps a listed tool.
+  task. `mise run upgrade node` still bumps a listed tool, and a channel tool to its
+  newest major.
 - Dependabot bumps GitHub Actions and the package ecosystems monthly. It has no
   ecosystem for `mise.toml`.
 - `dependabot.yml` is merged. Put a project key, such as an `ignore` rule, in the shared
@@ -849,10 +853,10 @@ hk cannot load the shared config, so setup raises the pin to the minimum and the
 names the tool when it is too old. Other pins above the minimum stay as they are. Setup
 adds a missing tool at its newest allowed release, or at the minimum when that is newer.
 A line such as `node@lts` adds a missing tool from that channel, as a new project seeds
-it. A selector such as `yamllint[python=3.14]` also repairs the tool's private runtime
-without changing its configured version. Other options, such as
-`github:github/gh-actions-lock[bin=gh-actions-lock]`, go into the entry that setup adds.
-`setup` preserves other inline tool options.
+it, and `mise run upgrade` keeps it there. A selector such as `yamllint[python=3.14]`
+also repairs the tool's private runtime without changing its configured version. Other
+options, such as `github:github/gh-actions-lock[bin=gh-actions-lock]`, go into the entry
+that setup adds. `setup` preserves other inline tool options.
 
 Run Copier only through this task. Copier commits in temporary repos, and global hk
 hooks there drop `mise.lock` from the update. The task runs Copier with `HK=0`.
