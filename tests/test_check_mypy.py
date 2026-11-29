@@ -282,6 +282,24 @@ class TestMain:
 
         assert check_mypy.main(["lib/shared.py", "tool/shared.py"]) == 0
 
+    def test_clean_call_prints_no_success_line(
+        self, capfd: pytest.CaptureFixture[str]
+    ) -> None:
+        write(Path("ok.py"), '"""Demo."""\n\nX: int = 1\n')
+
+        assert check_mypy.main(["ok.py"]) == 0
+        assert "Success" not in capfd.readouterr().out
+
+    def test_failing_call_prints_its_errors_and_summary(
+        self, capfd: pytest.CaptureFixture[str]
+    ) -> None:
+        write(Path("bad.py"), '"""Demo."""\n\nX: int = "a"\n')
+
+        assert check_mypy.main(["bad.py"]) == 1
+        out = capfd.readouterr().out
+        assert "bad.py:3: error: Incompatible types in assignment" in out
+        assert "Found 1 error in 1 file" in out
+
     def test_error_in_a_split_off_copy_fails(self) -> None:
         write(Path("lib/shared.py"), '"""Demo."""\n\nX: int = 1\n')
         write(Path("tool/shared.py"), '"""Demo."""\n\nX: int = "a"\n')
