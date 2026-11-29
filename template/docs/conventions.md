@@ -402,7 +402,9 @@ again with `gh workflow enable opentofu-state-backup.yml`.
   then runs shellcheck and shfmt on it. Header lines declare its metadata:
   `#MISE description="..."` and `#USAGE arg "<name>"`.
 - File tasks run in the project root, from any directory.
-- mise passes `#USAGE` args only as `usage_*` environment variables, not as `$@`.
+- mise sets a `usage_*` variable for each `#USAGE` arg and flag. A list arg holds
+  shell-quoted words, such as `'a\(b\)'`. A file task reads a list from `"$@"`, which
+  also holds the flags. A TOML task gets no `$@`.
 
 ### Overriding a shared task
 

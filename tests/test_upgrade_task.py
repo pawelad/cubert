@@ -18,7 +18,7 @@ esac
 
 
 def run_task(
-    tmp_path: Path, **env: str
+    tmp_path: Path, *tools_to_upgrade: str, **env: str
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     """Run the task without the Docker option, and return the result and the calls."""
     task = tmp_path / "upgrade"
@@ -30,15 +30,16 @@ def run_task(
     (tools / "mise").chmod(0o755)
     calls = tmp_path / "calls"
     calls.touch()
-    full = {
-        k: v
-        for k, v in os.environ.items()
-        if k not in {"UPGRADE_EXCLUDE", "usage_tools"}
-    }
+    full = {k: v for k, v in os.environ.items() if k != "UPGRADE_EXCLUDE"}
     full.update(PATH=f"{tools}{os.pathsep}{os.environ['PATH']}", CALLS=str(calls))
     full.update(env)
     result = subprocess.run(  # noqa: S603
-        [task], cwd=tmp_path, env=full, capture_output=True, text=True, check=False
+        [task, *tools_to_upgrade],
+        cwd=tmp_path,
+        env=full,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     return result, calls.read_text().splitlines()
 
@@ -58,7 +59,7 @@ def test_excludes_each_tool_in_upgrade_exclude(tmp_path: Path) -> None:
 
 
 def test_named_tools_override_upgrade_exclude(tmp_path: Path) -> None:
-    result, calls = run_task(tmp_path, UPGRADE_EXCLUDE="node", usage_tools="node")
+    result, calls = run_task(tmp_path, "node", UPGRADE_EXCLUDE="node")
 
     assert result.returncode == 0, result.stderr
     assert calls == ["upgrade --bump --no-global node"]

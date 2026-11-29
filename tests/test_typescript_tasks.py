@@ -12,6 +12,20 @@ import pytest
 from tests.support import project_env, render_template
 
 
+def run_task(
+    project: Path, env: dict[str, str], *files: str
+) -> subprocess.CompletedProcess[str]:
+    """Run test:typescript with the files as its args, as mise passes them."""
+    return subprocess.run(  # noqa: S603
+        ["bash", ".config/mise/tasks/test/typescript", *files],  # noqa: S607
+        cwd=project,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
 @pytest.mark.parametrize(
     "directories",
     [
@@ -91,20 +105,9 @@ def test_selected_file_runs_in_its_package(
         if normalized in {"", "."}
         else f"{normalized}/example.test.ts"
     )
-    env.update(
-        PATH=f"{tools}{os.pathsep}{env['PATH']}",
-        BUN_CALLS=str(calls),
-        usage_files=f"./{relative}",
-    )
+    env.update(PATH=f"{tools}{os.pathsep}{env['PATH']}", BUN_CALLS=str(calls))
 
-    result = subprocess.run(
-        ["bash", ".config/mise/tasks/test/typescript"],  # noqa: S607
-        cwd=project,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = run_task(project, env, f"./{relative}")
 
     assert result.returncode == 0, result.stderr
     called_directory, command = calls.read_text().splitlines()
@@ -114,32 +117,48 @@ def test_selected_file_runs_in_its_package(
 
     # File selections can use redundant separators and dot components too.
     calls.unlink()
-    env["usage_files"] = f"././{relative.replace('/', '//')}"
-    result = subprocess.run(
-        ["bash", ".config/mise/tasks/test/typescript"],  # noqa: S607
-        cwd=project,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = run_task(project, env, f"././{relative.replace('/', '//')}")
     assert result.returncode == 0, result.stderr
     called_directory, command = calls.read_text().splitlines()
     assert Path(called_directory).resolve() == package.resolve()
     assert command == f"{prefix} ./example.test.ts"
 
-    env["usage_files"] = "unconfigured/example.test.ts"
     # A root package owns every relative file, so use the subdirectory cases here.
     if directory not in {".", "./"}:
         calls.unlink()
-        result = subprocess.run(
-            ["bash", ".config/mise/tasks/test/typescript"],  # noqa: S607
-            cwd=project,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        result = run_task(project, env, "unconfigured/example.test.ts")
         assert result.returncode == 1
         assert "no selected files belong to a configured package" in result.stderr
         assert not calls.exists()
+
+
+def test_selected_files_with_shell_characters_run_in_their_package(
+    tmp_path: Path,
+) -> None:
+    project = render_template(
+        tmp_path,
+        typescript="true",
+        typescript_dirs=json.dumps(["apps/web"]),
+        openspec="none",
+    )
+    (project / "apps/web").mkdir(parents=True)
+    (project / "apps/web/package.json").write_text("{}")
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "bun").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$BUN_CALLS"\n')
+    (tools / "bun").chmod(0o755)
+    calls = tmp_path / "bun-calls"
+    env = project_env()
+    env.update(PATH=f"{tools}{os.pathsep}{env['PATH']}", BUN_CALLS=str(calls))
+
+    result = run_task(
+        project, env, "apps/web/app/(protected)/a.test.ts", "apps/web/my [x].test.ts"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert calls.read_text().splitlines() == [
+        "test",
+        "--pass-with-no-tests",
+        "./app/(protected)/a.test.ts",
+        "./my [x].test.ts",
+    ]
