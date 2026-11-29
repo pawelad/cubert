@@ -4,6 +4,28 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.5.1] - 2026-11-29
+
+### Bug Fixes
+
+#### Checks
+
+- Skip the hk-frozen.pkl paths in mise run audit, so the link audit no longer checks
+  frozen text
+  ([ecbbedf](https://github.com/pawelad/cubert/commit/ecbbedf9fdb74f5042f5781b122dd25f0da1f76d))
+- Accept a widened prose step that excludes a file no -comments twin checks, such as a
+  .json file
+  ([6254d5d](https://github.com/pawelad/cubert/commit/6254d5dd4b86879da86e39c7c6c9b3abb1ce97e1))
+- Skip the paths that a root lychee.toml exclude_path matches in the lychee hk step, as
+  mise run audit does
+  ([d581d58](https://github.com/pawelad/cubert/commit/d581d586f698c406bfd15a5e7b03235c89f21ad4))
+- Honor a spellchecker:disable-line marker in a Markdown, Jinja, CSS or SQL comment,
+  such as <!-- spellchecker:disable-line -->
+  ([f9a5d57](https://github.com/pawelad/cubert/commit/f9a5d572735a482766c247b25e12ee3f91569b92))
+- Fail the task-names step when two files in one directory share a task name, such as
+  deploy.sh and deploy.py
+  ([3ec7b20](https://github.com/pawelad/cubert/commit/3ec7b20bc6951f97ffd6dd8153c524f62bea4ced))
+
 ## [0.5.0] - 2026-11-28
 
 ### Breaking Changes
