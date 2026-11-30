@@ -1,4 +1,4 @@
-"""Check that upgrade keeps the tools in UPGRADE_EXCLUDE, unless tools are named."""
+"""Check that upgrade keeps the tools in UPGRADE_EXCLUDE and UPGRADE_KEEP_MAJOR."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ case "$1" in
     printf '%s\\n' "$*" >> "$CALLS"
     case "$2" in
       node@lts) printf '%s\\n' "$LTS" ;;
+      node@24) echo 24.3.0 ;;
       node) echo 27.0.0 ;;
     esac
     ;;
@@ -50,7 +51,8 @@ def run_task(
     (tools / "mise").chmod(0o755)
     calls = tmp_path / "calls"
     calls.touch()
-    full = {k: v for k, v in os.environ.items() if k != "UPGRADE_EXCLUDE"}
+    unset = {"UPGRADE_EXCLUDE", "UPGRADE_KEEP_MAJOR"}
+    full = {k: v for k, v in os.environ.items() if k not in unset}
     full.update(PATH=f"{tools}{os.pathsep}{os.environ['PATH']}", CALLS=str(calls))
     full.update(LTS="26.2.0")
     full.update(env)
@@ -152,3 +154,52 @@ def test_a_named_channel_tool_gets_the_newest_release(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert calls == ["upgrade --bump --no-global node"]
+
+
+def test_moves_a_keep_major_tool_to_the_newest_release_of_its_major(
+    tmp_path: Path,
+) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_MAJOR="node")
+
+    assert result.returncode == 0, result.stderr
+    assert calls == [
+        "upgrade --bump --no-global --exclude node",
+        "latest node@24",
+        "use --path mise.toml --pin node@24.3.0",
+    ]
+
+
+def test_keep_major_overrides_the_channel_of_a_channel_tool(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, required="node@lts\n", UPGRADE_KEEP_MAJOR="node")
+
+    assert result.returncode == 0, result.stderr
+    assert calls == [
+        "upgrade --bump --no-global --exclude node",
+        "latest node@24",
+        "use --path mise.toml --pin node@24.3.0",
+    ]
+
+
+def test_named_tools_override_upgrade_keep_major(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, "node", UPGRADE_KEEP_MAJOR="node")
+
+    assert result.returncode == 0, result.stderr
+    assert calls == ["upgrade --bump --no-global node"]
+
+
+def test_fails_on_a_keep_major_tool_that_no_config_requests(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_MAJOR="nodee")
+
+    assert result.returncode == 2
+    assert "UPGRADE_KEEP_MAJOR names nodee" in result.stderr
+    assert calls == []
+
+
+def test_fails_on_a_tool_in_both_upgrade_lists(tmp_path: Path) -> None:
+    result, calls = run_task(
+        tmp_path, UPGRADE_EXCLUDE="node", UPGRADE_KEEP_MAJOR="node"
+    )
+
+    assert result.returncode == 2
+    assert "node is in UPGRADE_EXCLUDE and UPGRADE_KEEP_MAJOR" in result.stderr
+    assert calls == []
