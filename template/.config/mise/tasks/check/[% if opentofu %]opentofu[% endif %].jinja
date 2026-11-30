@@ -16,4 +16,9 @@ if ! log="$(tofu init -backend=false -input=false -lockfile=readonly 2>&1)"; the
   echo "version change), then commit it." >&2
   exit 1
 fi
-tofu validate
+# A clean run prints only the success line. Warnings, such as a deprecated variable, stay.
+if ! log="$(tofu validate -no-color 2>&1)"; then
+  echo "$log" >&2
+  exit 1
+fi
+if [ "$log" != "Success! The configuration is valid." ]; then echo "$log" >&2; fi
