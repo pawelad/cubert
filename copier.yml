@@ -24,6 +24,10 @@ _exclude:
   - "[% if openspec != 'spec-driven' %]openspec/specs[% endif %]"
   - "[% if not openspec_changes_tracked %]openspec/changes/.gitkeep[% endif %]"
   - "[% if not opentofu_state_backup %].config/opentofu[% endif %]"
+  # Only a feature's own steps and tasks call these check scripts.
+  - "[% if not python %].config/hk/checks/check_mypy.py[% endif %]"
+  - "[% if not docker %].config/hk/checks/check_docker_pins.py[% endif %]"
+  - "[% if not ansible %].config/hk/checks/check_collections.py[% endif %]"
 
 # Created once, then owned by the project. Copier creates a deleted one again on update.
 # Copier matches as .gitignore does, so a leading / keeps out `.config/biome.json`.
