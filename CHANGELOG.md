@@ -4,6 +4,29 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.5.4] - 2026-11-30
+
+### Features
+
+#### Tasks
+
+- Keep a tool on its major and take its patches with UPGRADE_KEEP_MAJOR in mise run
+  upgrade
+  ([3e917dd](https://github.com/pawelad/cubert/commit/3e917dde86651ec0213a1a889514a9b7f5eb12ce))
+
+### Bug Fixes
+
+#### Checks
+
+- Print nothing from check:opentofu on a clean run, and keep tofu's warnings and errors
+  ([1a46e48](https://github.com/pawelad/cubert/commit/1a46e48d69dbf8b202ccfaf3f0cf572511ca5bec))
+
+#### Template
+
+- Ship check_mypy.py, check_docker_pins.py and check_collections.py only with their
+  feature
+  ([300a56b](https://github.com/pawelad/cubert/commit/300a56bb6e74d1982e7abc9431d0955f17728e5b))
+
 ## [0.5.3] - 2026-11-29
 
 ### Features
