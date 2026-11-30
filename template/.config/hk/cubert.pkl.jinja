@@ -4,6 +4,11 @@ amends "base.pkl"
 [% if python or typescript or docker or opentofu %]
 import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl" as builtins
 [% endif %]
+[% if ansible %]
+// mise puts only ansible-lint's install bin/ on PATH. ansible-lint then adds its venv's
+// bin/ and warns of a broken setup, so the steps add it first.
+local ansibleLint = #"PATH="$(dirname "$(realpath "$(command -v ansible-lint)")"):$PATH" ansible-lint"#
+[% endif %]
 [% if python or typescript or docker or opentofu or ansible or openspec != 'none' %]
 steps {
 [% if python %]
@@ -84,7 +89,7 @@ steps {
       "playbooks/**/*.yml", "playbooks/**/*.yaml", "roles/**/*.yml", "roles/**/*.yaml",
       "collections/**/roles/**/*.yml", "collections/**/roles/**/*.yaml"
     )
-    check = "ansible-lint --offline --skip-list yaml {{files}}"
+    check = "\(ansibleLint) --offline --skip-list yaml {{files}}"
   }
   // A role or collection edit changes every playbook that uses it, so check them all.
   ["ansible-syntax-check"] = new Step {
@@ -118,7 +123,7 @@ steps {
     glob = List("**/*.j2")
     check = """
       rules="$(git rev-parse --show-toplevel)/.config/hk/ansible_rules"
-      ansible-lint --offline --rules-dir "$rules" --enable-list cubert-jinja \\
+      \(ansibleLint) --offline --rules-dir "$rules" --enable-list cubert-jinja \\
         --tags cubert-jinja {{files}}
       """
   }

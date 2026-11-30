@@ -215,6 +215,11 @@ resolves `extends` from the working directory, and ansible-lint runs in `<ansibl
 The hook runs ansible-lint with `--offline`, so it lints against the collections that
 `ansible:install` installed and never downloads them.
 
+ansible-lint imports its own copy of ansible-core. `setup` and `upgrade` pin that copy
+to the `pypi:ansible-core` version, through the `with` option of `pypi:ansible-lint` in
+`mise.toml`. Lint then checks against the core that deploys use. The `required-tools`
+hook fails when the two drift.
+
 `ansible:install` installs exactly the collections that `<ansible_dir>/requirements.yml`
 pins, into `<ansible_dir>/collections`. Each pin needs an exact version, such as
 `version: "1.2.3"`. Pin each dependency of a pinned collection too, or the task stops

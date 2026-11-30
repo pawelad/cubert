@@ -207,3 +207,51 @@ def test_missing_tool_retains_its_private_runtime_selector() -> None:
     assert check_required_tools.missing("yamllint[python=3.14]\n", "[tools]\n") == [
         "yamllint"
     ]
+
+
+ANSIBLE = (
+    '[tools]\n"pypi:ansible-core" = { version = "2.22.0", python = "3.14" }\n'
+    '"pypi:ansible-lint" = { version = "26.11.0", python = "3.14"%s }\n'
+)
+
+
+def test_ansible_lint_without_a_core_pin_drifts() -> None:
+    found = check_required_tools.shared_pins(ANSIBLE % "")
+    assert found == [("pypi:ansible-lint", "ansible-core==2.22.0", [])]
+
+
+def test_ansible_lint_with_an_old_core_pin_drifts_and_keeps_other_entries() -> None:
+    config = ANSIBLE % ', with = ["ansible-core==2.21.1", "jmespath==1.1.0"]'
+    found = check_required_tools.shared_pins(config)
+    assert found == [
+        ("pypi:ansible-lint", "ansible-core==2.22.0", ["ansible-core==2.21.1"])
+    ]
+
+
+def test_ansible_lint_with_the_project_core_pin_passes() -> None:
+    config = ANSIBLE % ', with = ["ansible-core==2.22.0", "ansible-core-extras"]'
+    assert check_required_tools.shared_pins(config) == []
+
+
+def test_shared_pin_is_skipped_without_a_pinned_source() -> None:
+    config = '[tools]\n"pypi:ansible-lint" = { version = "26.11.0" }\n'
+    assert check_required_tools.shared_pins(config) == []
+
+
+def test_check_fails_on_a_drifted_shared_pin(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / ".config/mise").mkdir(parents=True)
+    (tmp_path / ".config/mise/required-tools").write_text("")
+    (tmp_path / "mise.toml").write_text(ANSIBLE % "")
+    monkeypatch.chdir(tmp_path)
+    status = check_required_tools.main([])
+    out = capsys.readouterr().out
+    assert status == 1
+    assert "pypi:ansible-lint needs ansible-core==2.22.0" in out
+    assert "Fix: mise run setup" in out
+
+
+def test_ansible_lint_with_a_string_core_pin_is_read_as_a_list() -> None:
+    config = ANSIBLE % ', with = "jmespath==1.1.0, ansible-core==2.22.0"'
+    assert check_required_tools.shared_pins(config) == []

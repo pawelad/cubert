@@ -108,6 +108,8 @@ for entry in ${lines[@]+"${lines[@]}"}; do
     mise use --path mise.toml --pin "$tool@$latest"
   fi
 done
+# A bumped ansible-core moves the copy that ansible-lint imports too.
+.config/hk/checks/check_required_tools.py --fix-shared-pins
 # Dependabot cannot bump a FROM tag that reads an ARG, so the tool bump carries it.
 # Quoted, the answer keeps this file valid shell for shellcheck and shfmt.
 docker="[[ docker | lower ]]"
