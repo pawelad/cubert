@@ -4,6 +4,34 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.6.0] - 2026-11-30
+
+### Breaking Changes
+
+#### Tasks
+
+- Keep a tool on any release line with UPGRADE_KEEP_LINE in mise run upgrade
+  ([38cac66](https://github.com/pawelad/cubert/commit/38cac66de34e5d44d1c62f173261be03a8496310))
+
+### Bug Fixes
+
+#### Checks
+
+- Print nothing from betterleaks on a clean run, and keep its findings
+  ([d89f2f1](https://github.com/pawelad/cubert/commit/d89f2f13a52a84356137b34340d991710c310716))
+- Stop the ansible-lint "broken local setup" warning, and lint with the project's
+  ansible-core
+  ([b192231](https://github.com/pawelad/cubert/commit/b1922313cf7572eca95e08ddfb301229e23e79fe))
+- Keep mise.toml formatted when setup pins ansible-lint's ansible-core
+  ([aca7c2c](https://github.com/pawelad/cubert/commit/aca7c2c17f88598eb211a40ed662037315bd64ce))
+
+#### Template
+
+- Delete a feature's check script on update when the feature is off
+  ([a1d5701](https://github.com/pawelad/cubert/commit/a1d57017cc571c077c5a10773331a60cd59adc2d))
+- Ship the ansible-lint Jinja rule only with the ansible option
+  ([4aafe98](https://github.com/pawelad/cubert/commit/4aafe9822014899cb5c1a18aab74d8ef18f780e4))
+
 ## [0.5.4] - 2026-11-30
 
 ### Features
