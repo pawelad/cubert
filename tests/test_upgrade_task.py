@@ -1,4 +1,4 @@
-"""Check that upgrade keeps the tools in UPGRADE_EXCLUDE and UPGRADE_KEEP_MAJOR."""
+"""Check that upgrade keeps the tools in UPGRADE_EXCLUDE and UPGRADE_KEEP_LINE."""
 
 from __future__ import annotations
 
@@ -6,6 +6,8 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "template/.config/mise/tasks/upgrade.jinja"
@@ -20,7 +22,11 @@ case "$1" in
     case "$2" in
       node@lts) printf '%s\\n' "$LTS" ;;
       node@24) echo 24.3.0 ;;
+      node@24.1) echo 24.1.4 ;;
+      node@26) echo 26.2.0 ;;
       node) echo 27.0.0 ;;
+      uv@0.9) echo 0.9.5 ;;
+      uv@0) echo 0.10.0 ;;
     esac
     ;;
   *) printf '%s\\n' "$*" >> "$CALLS" ;;
@@ -51,7 +57,7 @@ def run_task(
     (tools / "mise").chmod(0o755)
     calls = tmp_path / "calls"
     calls.touch()
-    unset = {"UPGRADE_EXCLUDE", "UPGRADE_KEEP_MAJOR"}
+    unset = {"UPGRADE_EXCLUDE", "UPGRADE_KEEP_LINE", "UPGRADE_KEEP_MAJOR"}
     full = {k: v for k, v in os.environ.items() if k not in unset}
     full.update(PATH=f"{tools}{os.pathsep}{os.environ['PATH']}", CALLS=str(calls))
     full.update(LTS="26.2.0")
@@ -156,10 +162,10 @@ def test_a_named_channel_tool_gets_the_newest_release(tmp_path: Path) -> None:
     assert calls == ["upgrade --bump --no-global node"]
 
 
-def test_moves_a_keep_major_tool_to_the_newest_release_of_its_major(
+def test_moves_a_keep_line_tool_to_the_newest_release_of_its_major(
     tmp_path: Path,
 ) -> None:
-    result, calls = run_task(tmp_path, UPGRADE_KEEP_MAJOR="node")
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="node@24")
 
     assert result.returncode == 0, result.stderr
     assert calls == [
@@ -169,8 +175,34 @@ def test_moves_a_keep_major_tool_to_the_newest_release_of_its_major(
     ]
 
 
-def test_keep_major_overrides_the_channel_of_a_channel_tool(tmp_path: Path) -> None:
-    result, calls = run_task(tmp_path, required="node@lts\n", UPGRADE_KEEP_MAJOR="node")
+def test_moves_a_keep_line_tool_to_the_newest_release_of_its_minor(
+    tmp_path: Path,
+) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="node@24.1")
+
+    assert result.returncode == 0, result.stderr
+    assert calls == [
+        "upgrade --bump --no-global --exclude node",
+        "latest node@24.1",
+        "use --path mise.toml --pin node@24.1.4",
+    ]
+
+
+def test_keeps_a_0x_tool_on_its_minor_line(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="uv@0.9")
+
+    assert result.returncode == 0, result.stderr
+    assert calls == [
+        "upgrade --bump --no-global --exclude uv",
+        "latest uv@0.9",
+        "use --path mise.toml --pin uv@0.9.5",
+    ]
+
+
+def test_keep_line_overrides_the_channel_of_a_channel_tool(tmp_path: Path) -> None:
+    result, calls = run_task(
+        tmp_path, required="node@lts\n", UPGRADE_KEEP_LINE="node@24"
+    )
 
     assert result.returncode == 0, result.stderr
     assert calls == [
@@ -180,26 +212,80 @@ def test_keep_major_overrides_the_channel_of_a_channel_tool(tmp_path: Path) -> N
     ]
 
 
-def test_named_tools_override_upgrade_keep_major(tmp_path: Path) -> None:
-    result, calls = run_task(tmp_path, "node", UPGRADE_KEEP_MAJOR="node")
+def test_named_tools_override_upgrade_keep_line(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, "node", UPGRADE_KEEP_LINE="node@24")
 
     assert result.returncode == 0, result.stderr
     assert calls == ["upgrade --bump --no-global node"]
 
 
-def test_fails_on_a_keep_major_tool_that_no_config_requests(tmp_path: Path) -> None:
-    result, calls = run_task(tmp_path, UPGRADE_KEEP_MAJOR="nodee")
+def test_fails_on_a_keep_line_tool_that_no_config_requests(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="nodee@24")
 
     assert result.returncode == 2
-    assert "UPGRADE_KEEP_MAJOR names nodee" in result.stderr
+    assert "UPGRADE_KEEP_LINE names nodee" in result.stderr
+    assert calls == []
+
+
+def test_fails_on_a_keep_line_entry_without_a_line(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="node")
+
+    assert result.returncode == 2
+    assert "entry node needs a tool and a numeric line" in result.stderr
+    assert calls == []
+
+
+def test_moves_a_pin_below_its_keep_line_up_to_the_line(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="node@26")
+
+    assert result.returncode == 0, result.stderr
+    assert calls == [
+        "upgrade --bump --no-global --exclude node",
+        "latest node@26",
+        "use --path mise.toml --pin node@26.2.0",
+    ]
+
+
+@pytest.mark.parametrize("line", ["v24", "lts", "24.x"])
+def test_fails_on_a_keep_line_that_is_not_numeric(tmp_path: Path, line: str) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE=f"node@{line}")
+
+    assert result.returncode == 2
+    assert f"entry node@{line} needs a tool and a numeric line" in result.stderr
+    assert calls == []
+
+
+def test_fails_on_a_tool_listed_twice_in_keep_line(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="node@24 node@24.1")
+
+    assert result.returncode == 2
+    assert "UPGRADE_KEEP_LINE lists node twice" in result.stderr
+    assert calls == []
+
+
+def test_fails_on_a_pin_past_its_keep_line(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_LINE="node@23")
+
+    assert result.returncode == 2
+    assert "node 24.1.0 is past its line 23" in result.stderr
     assert calls == []
 
 
 def test_fails_on_a_tool_in_both_upgrade_lists(tmp_path: Path) -> None:
     result, calls = run_task(
-        tmp_path, UPGRADE_EXCLUDE="node", UPGRADE_KEEP_MAJOR="node"
+        tmp_path, UPGRADE_EXCLUDE="node", UPGRADE_KEEP_LINE="node@24"
     )
 
     assert result.returncode == 2
-    assert "node is in UPGRADE_EXCLUDE and UPGRADE_KEEP_MAJOR" in result.stderr
+    assert "node is in UPGRADE_EXCLUDE and UPGRADE_KEEP_LINE" in result.stderr
+    assert calls == []
+
+
+def test_fails_on_upgrade_keep_major_and_names_the_keep_line_value(
+    tmp_path: Path,
+) -> None:
+    result, calls = run_task(tmp_path, UPGRADE_KEEP_MAJOR="node uv")
+
+    assert result.returncode == 2
+    assert 'Set UPGRADE_KEEP_LINE = "node@24 uv@0.9"' in result.stderr
     assert calls == []
