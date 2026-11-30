@@ -15,7 +15,7 @@ steps {
   // ansible-lint loads jinja_syntax.py from its own mise env, which has `ansiblelint`.
   ["mypy"] = new Step {
     glob = List("**/*.py", "**/*.pyi")
-    exclude = List("template/.config/hk/ansible_rules/**")
+    exclude = List("template/.config/hk/*ansible_rules*/**")
     check = "'.config/hk/[% if python %]checks[% endif %]/check_mypy.py' {{files}}"
   }
   // The template's own workflows get the same audits. zizmor reads only the lockfile at

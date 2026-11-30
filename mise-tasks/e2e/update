@@ -52,9 +52,9 @@ for edit in "AGENTS.md:rotate the demo API key" ".gitignore:demo-cache/" "README
 done
 [ "$status" -eq 0 ] || exit 1
 
-# docker and ansible are off. `--from v0.5.3` renders both scripts, which the update must delete.
-for script in check_docker_pins.py check_collections.py; do
-  if [ -e ".config/hk/checks/$script" ]; then
+# docker and ansible are off. `--from v0.5.3` renders these files, and the update deletes them.
+for script in checks/check_docker_pins.py checks/check_collections.py ansible_rules/jinja_syntax.py; do
+  if [ -e ".config/hk/$script" ]; then
     echo "e2e:update: the update kept $script, whose feature is off" >&2
     exit 1
   fi
