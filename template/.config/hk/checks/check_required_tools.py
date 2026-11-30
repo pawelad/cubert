@@ -157,7 +157,8 @@ def shared_pins(config: str) -> list[tuple[str, str, list[str]]]:
 def fix_shared_pins(config: str) -> None:
     """Rewrite each drifted shared pin with `mise config set`, keeping other entries."""
     tools = tomllib.loads(config).get("tools", {})
-    for tool, wanted, stale in shared_pins(config):
+    drifted = shared_pins(config)
+    for tool, wanted, stale in drifted:
         # `mise config set --append` edits only a list.
         if isinstance(tools[tool].get("with"), str):
             sys.exit(f"{CONFIG}: write the `with` of {tool} as a list, then rerun.")
@@ -168,6 +169,9 @@ def fix_shared_pins(config: str) -> None:
         _mise("config", "set", "--file", str(CONFIG), "--append", key, wanted)
         # mise.lock records the option, and `mise install --locked` in CI checks it.
         _mise("install", tool)
+    if drifted:
+        # `mise config set` spaces an inline table in a way that dprint rejects.
+        _mise("exec", "--", "dprint", "fmt", str(CONFIG))
 
 
 def _mise(*args: str) -> None:
