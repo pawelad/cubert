@@ -19,7 +19,9 @@ pytestmark = pytest.mark.skipif(
     reason="needs copier and pkl on PATH",
 )
 
-check_collections = load_script("template/.config/hk/checks/check_collections.py")
+check_collections = load_script(
+    "template/.config/hk/[% if ansible %]checks[% endif %]/check_collections.py"
+)
 
 TASK = ".config/mise/tasks/ansible/install"
 LIVE = "ansible/collections/ansible_collections"

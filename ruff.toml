@@ -3,7 +3,8 @@ target-version = "py314"
 
 # Projects run the check scripts on any Python from 3.11, as their blocks declare.
 [per-file-target-version]
-"template/.config/hk/checks/*.py" = "py311"
+# `*checks*` also matches the feature copies, such as `[% if docker %]checks[% endif %]`.
+"template/.config/hk/*checks*/*.py" = "py311"
 
 [lint]
 select = [
@@ -53,7 +54,7 @@ ignore = [
 # Each test name states the behavior it asserts.
 "tests/**/*.py" = ["D1", "PLR2004", "S101"]
 # Check scripts are CLIs that report on stdout.
-"{scripts,template/.config/hk/checks}/**/*.py" = ["T201"]
+"{scripts,template/.config/hk/*checks*}/**/*.py" = ["T201"]
 
 [lint.pydocstyle]
 convention = "google"

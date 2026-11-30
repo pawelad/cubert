@@ -12,7 +12,9 @@ if TYPE_CHECKING:
 
     import pytest
 
-check_docker_pins = load_script("template/.config/hk/checks/check_docker_pins.py")
+check_docker_pins = load_script(
+    "template/.config/hk/[% if docker %]checks[% endif %]/check_docker_pins.py"
+)
 
 MISE = '[tools]\nuv = "0.13.9"\ngolangci-lint = "2.6.1"\n"npm:dclint" = "3.1.0"\n'
 

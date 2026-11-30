@@ -11,7 +11,9 @@ import pytest
 
 from tests.support import load_script
 
-check_mypy = load_script("template/.config/hk/checks/check_mypy.py")
+check_mypy = load_script(
+    "template/.config/hk/[% if python %]checks[% endif %]/check_mypy.py"
+)
 
 SCRIPT = '# /// script\n# dependencies = [{deps}]\n# ///\n"""Demo."""\n\n'
 PROJECT = """\

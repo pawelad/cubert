@@ -52,6 +52,14 @@ for edit in "AGENTS.md:rotate the demo API key" ".gitignore:demo-cache/" "README
 done
 [ "$status" -eq 0 ] || exit 1
 
+# docker and ansible are off. `--from v0.5.3` renders both scripts, which the update must delete.
+for script in check_docker_pins.py check_collections.py; do
+  if [ -e ".config/hk/checks/$script" ]; then
+    echo "e2e:update: the update kept $script, whose feature is off" >&2
+    exit 1
+  fi
+done
+
 # A project can pin an hk that cannot load the shared config. The check must say so, and
 # setup must raise the pin.
 step "pin an old hk, expect required-tools to fail, then setup to repair it"

@@ -8,7 +8,9 @@ import pytest
 
 from tests.support import load_script
 
-check_collections = load_script("template/.config/hk/checks/check_collections.py")
+check_collections = load_script(
+    "template/.config/hk/[% if ansible %]checks[% endif %]/check_collections.py"
+)
 REQUIREMENTS = Path("requirements.yml")
 
 

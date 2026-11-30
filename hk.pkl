@@ -16,7 +16,7 @@ steps {
   ["mypy"] = new Step {
     glob = List("**/*.py", "**/*.pyi")
     exclude = List("template/.config/hk/ansible_rules/**")
-    check = ".config/hk/checks/check_mypy.py {{files}}"
+    check = "'.config/hk/[% if python %]checks[% endif %]/check_mypy.py' {{files}}"
   }
   // The template's own workflows get the same audits. zizmor reads only the lockfile at
   // the git root, so their tag refs pass here and the renders check their lockfiles.

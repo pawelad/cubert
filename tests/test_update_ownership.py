@@ -46,6 +46,10 @@ def updated(tmp_path_factory: pytest.TempPathFactory) -> Path:
     prepend(template / ".config/yamllint.yaml", "# release 2")
     prepend(template / "CONTRIBUTING.md", "<!-- release 2 -->")
     (template / ".shellcheckrc").unlink()
+    # docker is off, so the feature copy of checks/ renders nothing.
+    feature = template / ".config/hk/[% if docker %]checks[% endif %]"
+    feature.mkdir(exist_ok=True)
+    (template / ".config/hk/checks/check_pins.py").rename(feature / "check_pins.py")
     for name in ("[% if typescript %]biome.json[% endif %]", "dprint.json"):
         path = template / ".config" / name
         path.write_text(path.read_text().replace("{", '{\n  "$release": 2,', 1))
@@ -102,3 +106,8 @@ def test_file_that_the_template_removes_is_deleted_despite_a_local_edit(
     updated: Path,
 ) -> None:
     assert not (updated / ".shellcheckrc").exists()
+
+
+def test_file_moved_into_an_off_feature_directory_is_deleted(updated: Path) -> None:
+    assert not (updated / ".config/hk/checks/check_pins.py").exists()
+    assert (updated / ".config/hk/checks/check_lockfile.py").is_file()
