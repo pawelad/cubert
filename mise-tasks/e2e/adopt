@@ -249,6 +249,8 @@ infra() {
     || fail "betterleaks printed its info lines on a clean run"
   ! grep -q 'complete lockfile coverage' "$out/$layout-check.log" \
     || fail "actions-lock printed its success line on a clean run"
+  ! grep -qE '[0-9]+ Total \(in ' "$out/$layout-check.log" \
+    || fail "lychee printed its summary line on a clean run"
   grep -qF 'ansible-lint' "$out/$layout-check.log" || fail "ansible-lint did not run"
   ! grep -q 'broken local setup' "$out/$layout-check.log" \
     || fail "ansible-lint warned that it altered PATH"

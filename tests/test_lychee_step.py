@@ -1,4 +1,4 @@
-"""Check the lychee hk step: the config layers and the path skips."""
+"""Check the lychee hk step: config layers, path skips and clean-run output."""
 
 from __future__ import annotations
 
@@ -74,3 +74,12 @@ def test_lychee_checks_every_file_without_a_project_config(
     assert result.returncode != 0
     assert "legacy/old.md" in result.stdout
     assert "docs/new.md" in result.stdout
+
+
+def test_lychee_prints_nothing_on_a_clean_run(check: str, project: Path) -> None:
+    (project / "docs/new.md").write_text("[old](../legacy/old.md)\n")
+
+    result = run_check(check, project, "docs/new.md")
+
+    assert result.returncode == 0, result.stdout
+    assert result.stdout + result.stderr == ""

@@ -144,7 +144,8 @@ steps {
   // Offline, so it checks relative links only. `mise run audit` checks the URLs. A root
   // `lychee.toml` layers on the shared config, which lychee would not load by itself.
   // lychee applies its `exclude_path` only to files that it finds, so the step keeps
-  // only the files that a walk finds.
+  // only the files that a walk finds. No flag drops lychee's summary line, so only a
+  // failure shows the output.
   ["lychee"] = (Builtins.lychee) {
     glob = List("*.md")
     exclude = frozenPaths
@@ -159,7 +160,10 @@ steps {
           if printf '%s\\n' "$found" | grep -qFx -- "./$file"; then set -- "$@" "$file"; fi
         done
       fi
-      if [ "$#" -gt 0 ]; then lychee --offline --no-progress $config "$@"; fi
+      if [ "$#" -gt 0 ] && ! out="$(lychee --offline --no-progress $config "$@")"; then
+        printf '%s\\n' "$out"
+        exit 1
+      fi
       """
   }
   ["mixed-line-ending"] = Builtins.mixed_line_ending
