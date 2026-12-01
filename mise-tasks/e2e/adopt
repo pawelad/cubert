@@ -59,6 +59,8 @@ adopt() {
     tail -n 40 "$out/$layout-check.log" >&2
     fail "ci:check failed, see $out/$layout-check.log"
   }
+  # The backend steps are the project's own, so their output is the project's choice.
+  expect_quiet_steps "$out/$layout-check.log" '^  backend-' || fail "see $out/$layout-check.log"
   step "audit the dependency lockfiles"
   mise run audit:deps >"$out/$layout-audit.log" 2>&1 || {
     tail -n 40 "$out/$layout-audit.log" >&2
@@ -245,17 +247,9 @@ infra() {
   [ -d opentofu/.terraform-validate ] || fail "check:opentofu did not init its validate data dir"
   ! grep -q 'configuration is valid' "$out/$layout-check.log" \
     || fail "check:opentofu printed tofu's success line on a clean run"
-  ! grep -qE 'no leaks found|scanned ~' "$out/$layout-check.log" \
-    || fail "betterleaks printed its info lines on a clean run"
-  ! grep -q 'complete lockfile coverage' "$out/$layout-check.log" \
-    || fail "actions-lock printed its success line on a clean run"
-  ! grep -qE '[0-9]+ Total \(in ' "$out/$layout-check.log" \
-    || fail "lychee printed its summary line on a clean run"
   grep -qF 'ansible-lint' "$out/$layout-check.log" || fail "ansible-lint did not run"
   ! grep -q 'broken local setup' "$out/$layout-check.log" \
     || fail "ansible-lint warned that it altered PATH"
-  ! grep -qE 'running in offline mode|Passed: [0-9]+ failure' "$out/$layout-check.log" \
-    || fail "ansible-lint printed its offline warning or summary on a clean run"
   git add --all
   git -c user.name=adopt -c user.email=adopt@example.com commit --quiet --no-verify -m "chore: adopt cubert"
   break_ansible_collection() {

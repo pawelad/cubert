@@ -84,7 +84,8 @@ run() {
     exit 1
   fi
   # A runner starts without application dependencies, unlike a checkout after setup.
-  CI=true mise run ci:check
+  CI=true mise run ci:check 2>&1 | tee "$out/$name.check.log"
+  expect_quiet_steps "$out/$name.check.log"
   if [ "$opentofu" = true ]; then
     # Setup and check must not touch the state backend or its data dir.
     [ ! -e "$opentofu_dir/.terraform" ] || {

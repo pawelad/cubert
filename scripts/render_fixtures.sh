@@ -264,6 +264,19 @@ expect_openspec_info() {
   if [ "$changes_tracked" = true ]; then expect_hook_failure openspec_info openspec; fi
 }
 
+# hk prefixes each line that a step prints with the step name, and its command line with a
+# file count. So any other prefixed line is output that a clean run must not show.
+expect_quiet_steps() {
+  local log="$1" ignore="${2:-^$}" noisy
+  noisy="$(sed -E 's/^\[[^]]+\] //' "$log" | grep -E '^  [A-Za-z0-9_.:-]+ – ' \
+    | grep -vE '^  [A-Za-z0-9_.:-]+ – [0-9]+ files? – ' | grep -vE -- "$ignore" || true)"
+  [ -z "$noisy" ] || {
+    printf '%s\n' "$noisy" >&2
+    echo "an hk step printed output on a clean run. Print it only on a failure." >&2
+    return 1
+  }
+}
+
 # Each case writes one known error. A check that stays green on it is not running.
 break_prose() { printf '# Notes\n\nThe colour is red.\n' >notes.md; }
 break_comment() { printf '# The colour is red.\n' >>settings.yaml; }
