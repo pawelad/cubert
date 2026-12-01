@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+#MISE description="Update clones of real projects to the working tree, then run setup, format and ci:check in each"
+#USAGE arg "<path>..." help="Project checkouts to test, such as ~/Dev/nimbus"
+#USAGE flag "--out <dir>" help="Write the clones here (default: a new temp dir)"
+set -euo pipefail
+
+root="$PWD"
+out="${usage_out:-$(mktemp -d "${TMPDIR:-/tmp}/cubert-projects.XXXXXX")}"
+# mise passes a variadic arg as one string of single-quoted words.
+paths=()
+eval "paths=(${usage_path:-})"
+# shellcheck source=scripts/e2e_env.sh
+source "$root/scripts/e2e_env.sh"
+# shellcheck source=scripts/render_fixtures.sh
+source "$root/scripts/render_fixtures.sh"
+# Copier commits in temporary repos, where global hk hooks would run.
+export HK=0
+
+# A clone keeps the tags, which Copier needs for the project's base version. The working
+# tree goes on top, so the test does not depend on what HEAD changed.
+src="$out/cubert"
+rm -rf "$src"
+git clone --quiet --no-hardlinks "$root" "$src"
+git -C "$src" rm -r --quiet --cached .
+find "$src" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+git -C "$root" ls-files -z --cached --others --exclude-standard --deduplicate \
+  | tar --null -C "$root" -T - -cf - | tar -xf - -C "$src"
+git -C "$src" add --all
+git -C "$src" -c user.name=e2e -c user.email=e2e@example.com commit --quiet --no-verify -m "chore: base"
+base="$(git -C "$src" rev-parse HEAD)"
+
+# Runs in a subshell, so a failed step stops only its project.
+check_project() {
+  local path="$1" name dest log
+  name="$(basename "$path")"
+  dest="$out/$name"
+  log="$out/$name.log"
+  fail() {
+    echo "e2e:projects[$name]: $* (log: $log)" >&2
+    exit 1
+  }
+  rm -rf "$dest"
+  git clone --quiet --no-hardlinks "$path" "$dest"
+  cd "$dest"
+  git config user.name e2e
+  git config user.email e2e@example.com
+  # The update reads the template from _src_path, so point it at the snapshot.
+  perl -pi -e "s{^_src_path: .*}{_src_path: $src}" .copier-answers.yml
+  git commit --quiet --no-verify -am "chore: use the local cubert"
+  mise trust --quiet --all
+
+  echo "e2e:projects[$name]: update to the working tree"
+  mise run template:update --vcs-ref "$base" >"$log" 2>&1 || fail "template:update stopped"
+  if grep -qF 'remove each workaround' "$log"; then fail "a cubert-gap: marker remains"; fi
+
+  echo "e2e:projects[$name]: setup, format and ci:check"
+  CI=1 mise run setup >>"$log" 2>&1 || fail "setup failed"
+  mise run format >>"$log" 2>&1 || fail "format failed"
+  git add --all
+  CI=1 mise run ci:check >"$out/$name.check.log" 2>&1 || fail "ci:check failed, see $out/$name.check.log"
+  # The project's own steps print what the project chooses.
+  local own ignore='^$'
+  own="$(grep -ohE '^[[:space:]]*\["[^"]+"\][[:space:]]*=' hk.pkl 2>/dev/null \
+    | sed -E 's/^[[:space:]]*\["([^"]+)"\].*/\1/' | paste -sd '|' - || true)"
+  if [ -n "$own" ]; then ignore="^  ($own) – "; fi
+  expect_quiet_steps "$out/$name.check.log" "$ignore" || fail "a shared step printed output"
+  echo "e2e:projects[$name]: pass (clone: $dest)"
+}
+
+status=0
+for path in "${paths[@]}"; do
+  path="$(cd "$path" && pwd -P)"
+  (check_project "$path") || status=1
+done
+exit "$status"

@@ -100,6 +100,7 @@ template, so wrap template lines the way dprint would, at 88 columns.
 | `mise run e2e:update`   | Renders `HEAD~1`, adds project edits, updates to the working tree, checks   |
 | `mise run e2e:conflict` | Changes one line in a merged file on both sides, expects the update to stop |
 | `mise run e2e:adopt`    | Adopts cubert in an existing repo: Python in `apps/backend`, and infra code |
+| `mise run e2e:projects` | Updates clones of real projects to the working tree, then runs `ci:check`   |
 
 - Renders read the working tree, including uncommitted changes.
 - E2E output paths become absolute. A mise ceiling keeps parent project tasks out,
@@ -128,6 +129,10 @@ template, so wrap template lines the way dprint would, at 88 columns.
   download HTTP 403. The first log stays next to it as `<name>.log.first`.
 - Failed CI e2e jobs upload their full logs, including retry logs, for three days.
 - `e2e:update --from <ref>` tests the update from an older release.
+- `e2e:projects` clones each project, points its `_src_path` at a snapshot of the
+  working tree, and runs `template:update`, `setup`, `format` and `ci:check`. It fails
+  on a conflict, a `cubert-gap:` marker or output from a shared hk step. It never
+  touches the project checkout.
 - `e2e:adopt` follows the adoption steps in [adoption.md](./adoption.md) for two
   layouts. The infra one has an OpenTofu S3 backend and an Ansible project collection,
   and runs with no cloud login. Both layouts run `ci:check` and `audit:deps`. The
@@ -203,7 +208,9 @@ tag, so a tag is a release. git-cliff generates the release notes from the commi
    the update, conflict and adoption tests. Then run the full render matrix with
    `gh workflow run CI --ref main`, and wait for it. The release task checks only the
    push run. CI updates from the previous commit only, so also run
-   `mise run e2e:update --from <previous tag>`.
+   `mise run e2e:update --from <previous tag>`. Then run
+   `mise run e2e:projects <path>...` with each adopting project, so a release reaches
+   them with no new gap.
 2. Run `mise run release:preview` and read the entries.
 3. Run `mise run release X.Y.Z`. It writes the `CHANGELOG.md` section with git-cliff,
    commits `chore(release): vX.Y.Z` and tags it with the section as the message. It
