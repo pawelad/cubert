@@ -105,6 +105,9 @@ steps {
   // editor's. Only hk reads a project's `hk-frozen.pkl`.
   ["dprint"] = (Builtins.dprint) {
     exclude = frozenPaths
+    // A cold plugin cache prints a "Compiling" line per plugin, so the output shows only on
+    // a failure. --log-level=warn would drop the diff too.
+    check = #"out="$(dprint check --allow-no-files {{files}} 2>&1)" || { printf '%s\n' "$out"; exit 1; }"#
   }
   ["executable-shebangs"] = new Step {
     glob = List("**/*")
