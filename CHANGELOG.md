@@ -4,6 +4,35 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.6.1] - 2026-12-01
+
+### Bug Fixes
+
+#### Checks
+
+- Stop actions-lock printing its coverage line on a clean run
+  ([dace45f](https://github.com/pawelad/cubert/commit/dace45f3516393736f3fd149ac52aaaf2236977c))
+- Stop lychee printing its emoji summary on a clean run
+  ([7e5fcc0](https://github.com/pawelad/cubert/commit/7e5fcc0125d287809d10c59a25117f56221e698c))
+- Stop ansible-lint printing an offline warning and a summary on a clean run
+  ([55db531](https://github.com/pawelad/cubert/commit/55db531265a9de87105b98c6aa47b25c8f7166e4))
+- Print a shared hk step's output only when it fails
+  ([18b5fee](https://github.com/pawelad/cubert/commit/18b5fee61a814f04d3a07bd5f9040077897f9f73))
+- Stop dprint printing a Compiling line per plugin on a cold cache
+  ([5ddee67](https://github.com/pawelad/cubert/commit/5ddee671450b95dacee8fd78e79093c119968bc0))
+
+#### Tasks
+
+- Name the fix when mise run setup fails
+  ([49f616a](https://github.com/pawelad/cubert/commit/49f616ad340c750156b550e9d2719d935128f5d7))
+- Drop Copier's wrong "Make sure Git >= 2.24" warning from template:update
+  ([ffccc6c](https://github.com/pawelad/cubert/commit/ffccc6cbc17bd22d48e319c0def27088170c791f))
+- Keep each Dockerfile ARG tool on its line in mise run upgrade
+  ([9d979b7](https://github.com/pawelad/cubert/commit/9d979b74dfa81f9a75e25192bd7b4049dbca4edd))
+- Make mise run setup name UPGRADE_KEEP_LINE when mise.toml still sets
+  UPGRADE_KEEP_MAJOR
+  ([349c899](https://github.com/pawelad/cubert/commit/349c899075455097fe95dedeb214e44faeac2d89))
+
 ## [0.6.0] - 2026-11-30
 
 ### Breaking Changes
