@@ -224,3 +224,7 @@ The `cliff.toml` header is wrapped the same way, so `--prepend` finds it and kee
 Before 1.0, a breaking change bumps the minor version. A breaking change is one that
 makes `template:update` conflict or need a manual step. Mark its commit with `!`, such
 as `feat(tasks)!:`, so git-cliff lists it under Breaking Changes.
+
+A retired setting, such as an `[env]` variable, fails `setup` and names its replacement.
+`template:update` cannot check for it: bash runs the old copy of that script, which does
+not know the new release.

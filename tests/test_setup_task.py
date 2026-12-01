@@ -132,3 +132,14 @@ def test_setup_names_the_fix_when_a_mise_call_fails(
 
     assert result.returncode == 1
     assert result.stderr.count("rerun mise run setup") == 1
+
+
+def test_setup_fails_on_upgrade_keep_major_and_names_its_replacement(
+    tmp_path: Path, project: Path
+) -> None:
+    (project / "mise.toml").write_text('[env]\nUPGRADE_KEEP_MAJOR = "node"\n')
+
+    result = setup(tmp_path, project)
+
+    assert result.returncode == 1
+    assert "UPGRADE_KEEP_LINE replaces UPGRADE_KEEP_MAJOR" in result.stderr
