@@ -247,6 +247,8 @@ infra() {
     || fail "check:opentofu printed tofu's success line on a clean run"
   ! grep -qE 'no leaks found|scanned ~' "$out/$layout-check.log" \
     || fail "betterleaks printed its info lines on a clean run"
+  ! grep -q 'complete lockfile coverage' "$out/$layout-check.log" \
+    || fail "actions-lock printed its success line on a clean run"
   grep -qF 'ansible-lint' "$out/$layout-check.log" || fail "ansible-lint did not run"
   ! grep -q 'broken local setup' "$out/$layout-check.log" \
     || fail "ansible-lint warned that it altered PATH"
