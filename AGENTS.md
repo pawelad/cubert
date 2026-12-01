@@ -162,3 +162,5 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - [ ] A template change: `mise run e2e:render --filter <regex>` passes for the
       combinations it touches. A broad change uses `--pairwise`.
 - [ ] A change to a template-owned or merged file: `mise run e2e:update` passes.
+- [ ] Before a release: `mise run e2e:projects <path>...` passes for each adopting
+      project.
