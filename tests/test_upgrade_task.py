@@ -12,6 +12,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "template/.config/mise/tasks/upgrade.jinja"
 CHECK = ROOT / "template/.config/hk/checks/check_required_tools.py"
+DOCKER_PINS = (
+    ROOT / "template/.config/hk/[% if docker %]checks[% endif %]/check_docker_pins.py"
+)
 
 # The newest Node major is not an LTS line, so --bump would move node off LTS.
 STUB_MISE = """#!/bin/sh
@@ -40,16 +43,25 @@ def run_task(
     *tools_to_upgrade: str,
     required: str = "uv\n",
     config: str = CONFIG,
+    dockerfile: str | None = None,
     **env: str,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
-    """Run the task without the Docker option, and return the result and the calls."""
+    """Run the task and return the result and the calls.
+
+    A given Dockerfile turns on the Docker option.
+    """
     (tmp_path / ".config/mise").mkdir(parents=True)
     (tmp_path / ".config/mise/required-tools").write_text(required)
     (tmp_path / ".config/hk/checks").mkdir(parents=True)
     shutil.copy2(CHECK, tmp_path / ".config/hk/checks")
     (tmp_path / "mise.toml").write_text(config)
     task = tmp_path / "upgrade"
-    task.write_text(TEMPLATE.read_text().replace("[[ docker | lower ]]", "false"))
+    docker = "true" if dockerfile is not None else "false"
+    task.write_text(TEMPLATE.read_text().replace("[[ docker | lower ]]", docker))
+    if dockerfile is not None:
+        shutil.copy2(DOCKER_PINS, tmp_path / ".config/hk/checks")
+        (tmp_path / "Dockerfile").write_text(dockerfile)
+        subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)  # noqa: S607
     task.chmod(0o755)
     tools = tmp_path / "bin"
     tools.mkdir()
@@ -289,3 +301,38 @@ def test_fails_on_upgrade_keep_major_and_names_the_keep_line_value(
     assert result.returncode == 2
     assert 'Set UPGRADE_KEEP_LINE = "node@24 uv@0.9"' in result.stderr
     assert calls == []
+
+
+NODE_IMAGE = "ARG NODE_VERSION=24.1.0\nFROM node:${NODE_VERSION}-slim\n"
+
+
+def test_keeps_an_image_tool_on_its_current_line_without_a_list_entry(
+    tmp_path: Path,
+) -> None:
+    result, calls = run_task(
+        tmp_path, dockerfile=NODE_IMAGE, UPGRADE_KEEP_LINE="uv@0.9"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "keeping node@24 on their lines" in result.stdout
+    assert "upgrade --bump --no-global --exclude uv --exclude node" in calls
+    assert "use --path mise.toml --pin node@24.3.0" in calls
+
+
+def test_upgrades_an_image_tool_on_its_keep_line(tmp_path: Path) -> None:
+    result, calls = run_task(
+        tmp_path, dockerfile=NODE_IMAGE, UPGRADE_KEEP_LINE="node@24"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "use --path mise.toml --pin node@24.3.0" in calls
+
+
+@pytest.mark.parametrize("env", [{"UPGRADE_EXCLUDE": "node"}, {}])
+def test_an_excluded_or_named_image_tool_passes_without_a_line(
+    tmp_path: Path, env: dict[str, str]
+) -> None:
+    named = () if env else ("node",)
+    result, _ = run_task(tmp_path, *named, dockerfile=NODE_IMAGE, **env)
+
+    assert result.returncode == 0, result.stderr

@@ -6,6 +6,7 @@
 
 Dependabot cannot bump a `FROM` tag that reads an ARG, so `mise.toml` is the one
 source, and `mise run upgrade` passes `--fix` to copy each pin into the Dockerfiles.
+With `--tools`, print each mise tool that an ARG pins and its version.
 """
 
 from __future__ import annotations
@@ -87,11 +88,22 @@ def drift(path: Path, pins: dict[str, tuple[str, str]], *, fix: bool) -> list[st
     return failures
 
 
+def pinned_tools(path: Path, pins: dict[str, tuple[str, str]]) -> set[tuple[str, str]]:
+    """Return the name and version of each mise tool that an ARG in `path` pins."""
+    matches = (ARG.match(line) for line in path.read_text().splitlines())
+    return {pins[m["name"]] for m in matches if m and m["name"] in pins}
+
+
 def main(argv: list[str]) -> int:
     """Print each drifted ARG default, or with `--fix`, rewrite it to the mise pin."""
     fix = "--fix" in argv
     config = Path("mise.toml")
     pins = mise_pins(config) if config.is_file() else {}
+    if "--tools" in argv:
+        tools = set().union(*(pinned_tools(path, pins) for path in dockerfiles()))
+        for name, version in sorted(tools):
+            print(name, version)
+        return 0
     failures = [line for path in dockerfiles() for line in drift(path, pins, fix=fix)]
     for failure in failures:
         print(failure)

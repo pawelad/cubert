@@ -143,3 +143,17 @@ def test_named_dockerfiles_are_checked_and_templates_skipped(
     assert check_docker_pins.main([]) == 0
     (tmp_path / "worker.Dockerfile").write_text("ARG UV_VERSION=0.1.0\n")
     assert check_docker_pins.main([]) == 1
+
+
+def test_tools_lists_each_tool_that_an_arg_pins_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dockerfile = project(
+        tmp_path,
+        monkeypatch,
+        "ARG UV_VERSION=0.13.7\nARG GOLANGCI_LINT_VERSION=2.6.1\nARG REDIS_VERSION=8\n",
+    )
+    dockerfile.with_name("Dockerfile.dev").write_text("ARG UV_VERSION=0.13.9\n")
+
+    assert check_docker_pins.main(["--tools"]) == 0
+    assert capsys.readouterr().out == "golangci-lint 2.6.1\nuv 0.13.9\n"
