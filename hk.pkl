@@ -8,7 +8,10 @@ skip_steps = List("required-tools")
 
 steps {
   // The template's Python steps, for the scripts that cubert tests and ships.
-  ["ruff"] = builtins.ruff
+  ["ruff"] = (builtins.ruff) {
+    // --quiet keeps the findings and drops "All checks passed!" from a clean run.
+    check = "ruff check --quiet --force-exclude {{files}}"
+  }
   ["ruff-format"] = (builtins.ruff_format) {
     depends = "ruff"
   }

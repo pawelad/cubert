@@ -7,8 +7,9 @@ import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtin
 [% if ansible %]
 // mise puts only ansible-lint's install bin/ on PATH. ansible-lint then adds its venv's
 // bin/ and warns of a broken setup, so the steps add it first. `-q` drops the summary
-// and the offline warning of a clean run, and keeps the findings.
-local ansibleLint = #"PATH="$(dirname "$(realpath "$(command -v ansible-lint)")"):$PATH" ansible-lint -q --nocolor"#
+// and the offline warning of a clean run, and keeps the findings. ansible-core warns of
+// its own deprecated callbacks when ansible-lint loads them, which no project can fix.
+local ansibleLint = #"PATH="$(dirname "$(realpath "$(command -v ansible-lint)")"):$PATH" ANSIBLE_DEPRECATION_WARNINGS=False ansible-lint -q --nocolor"#
 [% endif %]
 [% if python or typescript or docker or opentofu or ansible or openspec != 'none' %]
 steps {
@@ -17,6 +18,8 @@ steps {
   ["python-debug-statements"] = builtins.python_debug_statements
   ["ruff"] = (builtins.ruff) {
     exclude = List(".config/**")
+    // --quiet keeps the findings and drops "All checks passed!" from a clean run.
+    check = "ruff check --quiet --force-exclude {{files}}"
   }
   ["ruff-format"] = (builtins.ruff_format) {
     exclude = List(".config/**")
@@ -36,6 +39,8 @@ steps {
       "**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts",
       "**/*.css"
     )
+    // A pass prints a "Checked N files" summary, so the output shows only on a failure.
+    check = #"out="$(biome check --no-errors-on-unmatched {{files}} 2>&1)" || { printf '%s\n' "$out"; exit 1; }"#
   }
   // hk runs tsc once per nearest tsconfig.json, so a monorepo needs no directory list.
   ["tsc"] = (builtins.tsc) {
@@ -51,6 +56,8 @@ steps {
   // Its fixer drops leading comments in compose files, so fix by hand.
   ["dclint"] = (builtins.dclint) {
     fix = null
+    // A warning does not fail the step, so only errors print.
+    check = "dclint --quiet {{files}}"
   }
   // A mise.toml bump drifts every Dockerfile, so the script scans them all. No hk
   // fix: it would revert an ARG that someone bumped by hand.
@@ -101,11 +108,12 @@ steps {
     )
     check = """
       if [ -d playbooks ]; then
-        # Task includes and variable files are not playbook entrypoints.
-        find playbooks -type d \\( -name tasks -o -name handlers -o -name vars \\
+        # Task includes and variable files are not playbook entrypoints. A pass prints
+        # each playbook name and inventory warnings, so the output shows only on a failure.
+        out="$(find playbooks -type d \\( -name tasks -o -name handlers -o -name vars \\
           -o -name group_vars -o -name host_vars -o -name roles -o -name templates \\
           -o -name files \\) -prune -o -type f \\( -name '*.yml' -o -name '*.yaml' \\) \\
-          -exec ansible-playbook --syntax-check {} +
+          -exec ansible-playbook --syntax-check {} + 2>&1)" || { printf '%s\n' "$out"; exit 1; }
       fi
       """
   }
@@ -130,10 +138,13 @@ steps {
   }
 [% endif %]
 [% if openspec == 'changes-only' %]
-  // Only the exit code counts: changes-only changes always print an [INFO] line.
+  // Only the exit code counts: changes-only changes always print an [INFO] line. So the
+  // output shows only on a failure.
   ["openspec"] = new Step {
     glob = List("openspec/**")
-    check = "openspec validate --all --strict"
+    check = """
+      out="$(openspec validate --all --strict 2>&1)" || { printf '%s\n' "$out"; exit 1; }
+      """
   }
 [% elif openspec == 'spec-driven' %]
   // An [INFO] or [WARNING] line fails too, such as a requirement over 500 characters.
@@ -141,8 +152,10 @@ steps {
     glob = List("openspec/**")
     check = """
       out="$(openspec validate --all --strict 2>&1)"; status=$?
-      printf '%s\n' "$out"
-      [ "$status" -eq 0 ] && ! printf '%s\n' "$out" | grep -qF -e '[INFO]' -e '[WARNING]'
+      if [ "$status" -ne 0 ] || printf '%s\n' "$out" | grep -qF -e '[INFO]' -e '[WARNING]'; then
+        printf '%s\n' "$out"
+        exit 1
+      fi
       """
   }
 [% endif %]
