@@ -6,8 +6,9 @@ import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtin
 [% endif %]
 [% if ansible %]
 // mise puts only ansible-lint's install bin/ on PATH. ansible-lint then adds its venv's
-// bin/ and warns of a broken setup, so the steps add it first.
-local ansibleLint = #"PATH="$(dirname "$(realpath "$(command -v ansible-lint)")"):$PATH" ansible-lint"#
+// bin/ and warns of a broken setup, so the steps add it first. `-q` drops the summary
+// and the offline warning of a clean run, and keeps the findings.
+local ansibleLint = #"PATH="$(dirname "$(realpath "$(command -v ansible-lint)")"):$PATH" ansible-lint -q --nocolor"#
 [% endif %]
 [% if python or typescript or docker or opentofu or ansible or openspec != 'none' %]
 steps {

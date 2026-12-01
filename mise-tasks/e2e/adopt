@@ -254,6 +254,8 @@ infra() {
   grep -qF 'ansible-lint' "$out/$layout-check.log" || fail "ansible-lint did not run"
   ! grep -q 'broken local setup' "$out/$layout-check.log" \
     || fail "ansible-lint warned that it altered PATH"
+  ! grep -qE 'running in offline mode|Passed: [0-9]+ failure' "$out/$layout-check.log" \
+    || fail "ansible-lint printed its offline warning or summary on a clean run"
   git add --all
   git -c user.name=adopt -c user.email=adopt@example.com commit --quiet --no-verify -m "chore: adopt cubert"
   break_ansible_collection() {
