@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 #MISE description="Set up a checkout: pin and install tools, git hooks, blame config, then install"
-set -euo pipefail
+set -Eeuo pipefail
+
+# A mise fetch can fail once and pass on a rerun, such as a release bundle that is not
+# valid JSON. -E runs the trap for a failure in a function too.
+trap 'echo "setup: a step failed. Fix the error above, or rerun mise run setup after a network error." >&2' ERR
 
 # `mise use --pin tool@latest` can pick an installed release that minimum_release_age
 # hides, then fail to lock it for other platforms. `mise latest` applies the cutoff.

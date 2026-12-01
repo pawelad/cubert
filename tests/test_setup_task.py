@@ -32,6 +32,28 @@ def project(tmp_path: Path) -> Path:
     return render_template(tmp_path)
 
 
+def setup(
+    tmp_path: Path, project: Path, stub: str = STUB_MISE
+) -> subprocess.CompletedProcess[str]:
+    """Run setup with a stub mise that logs each call to `tmp_path/calls`."""
+    tools = tmp_path / "bin"
+    tools.mkdir(exist_ok=True)
+    (tools / "mise").write_text(stub)
+    (tools / "mise").chmod(0o755)
+    calls = tmp_path / "calls"
+    env = project_env()
+    env.update(PATH=f"{tools}{os.pathsep}{env['PATH']}", CALLS=str(calls), CI="1")
+    subprocess.run(["git", "init", "--quiet"], cwd=project, check=True)  # noqa: S607
+    return subprocess.run(
+        ["bash", ".config/mise/tasks/setup"],  # noqa: S607
+        cwd=project,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
 def run_setup(
     tmp_path: Path, project: Path, config: str | None, required: str = ""
 ) -> list[list[str]]:
@@ -40,23 +62,9 @@ def run_setup(
         (project / "mise.toml").write_text(config)
     with (project / ".config/mise/required-tools").open("a") as file:
         file.write(required)
-    tools = tmp_path / "bin"
-    tools.mkdir(exist_ok=True)
-    (tools / "mise").write_text(STUB_MISE)
-    (tools / "mise").chmod(0o755)
-    calls = tmp_path / "calls"
-    env = project_env()
-    env.update(PATH=f"{tools}{os.pathsep}{env['PATH']}", CALLS=str(calls), CI="1")
-    subprocess.run(["git", "init", "--quiet"], cwd=project, check=True)  # noqa: S607
-    result = subprocess.run(
-        ["bash", ".config/mise/tasks/setup"],  # noqa: S607
-        cwd=project,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    result = setup(tmp_path, project)
     assert result.returncode == 0, result.stdout + result.stderr
+    calls = tmp_path / "calls"
     prefix = "use --path mise.toml --pin "
     return [
         line.removeprefix(prefix).split()
@@ -113,3 +121,14 @@ def test_setup_pins_the_minimum_when_the_cutoff_hides_every_release(
     )
 
     assert "young-tool@3.0.0" in requests[-1]
+
+
+def test_setup_names_the_fix_when_a_mise_call_fails(
+    tmp_path: Path, project: Path
+) -> None:
+    failing = STUB_MISE.replace('case "$1" in', 'case "$1" in\n  use) exit 1 ;;')
+
+    result = setup(tmp_path, project, failing)
+
+    assert result.returncode == 1
+    assert result.stderr.count("rerun mise run setup") == 1
