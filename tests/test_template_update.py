@@ -1,4 +1,4 @@
-"""Check that `template:update` passes answers to Copier and lists cubert gaps."""
+"""Check that `template:update` passes answers to Copier, filters it and lists gaps."""
 
 from __future__ import annotations
 
@@ -89,3 +89,25 @@ def test_update_lists_only_real_cubert_gap_markers(tmp_path: Path) -> None:
     assert len(listed) == 2
     assert any(line.startswith("  hk.pkl:") for line in listed)
     assert any(line.startswith("  AGENTS.md:") for line in listed)
+
+
+def test_update_drops_the_git_warning_and_keeps_copier_output_and_failure(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    run(["git", "-c", "init.defaultBranch=main", "init", "--quiet"], repo)
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "copier").write_text(
+        "#!/bin/sh\necho 'Updating to template version 1.0.0'\n"
+        "echo 'Make sure Git >= 2.24 is installed to improve updates.' >&2\n"
+        "echo 'Conflict in mise.toml' >&2\nexit 3\n"
+    )
+    (tools / "copier").chmod(0o755)
+
+    result = update(repo, tools)
+
+    assert result.returncode == 3
+    assert "Updating to template version 1.0.0" in result.stdout
+    assert result.stderr == "Conflict in mise.toml\n"
