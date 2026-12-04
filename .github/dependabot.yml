@@ -8,7 +8,8 @@ updates:
   - package-ecosystem: "github-actions"
     directories:
       - "/"
-      - "/template"
+      # Only "/" also scans .github/workflows, so name the template's directory.
+      - "/template/.github/workflows"
       - "/template/.github/actions/*"
     schedule:
       interval: "monthly"
