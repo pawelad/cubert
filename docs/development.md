@@ -131,8 +131,8 @@ template, so wrap template lines the way dprint would, at 88 columns.
 - `e2e:update --from <ref>` tests the update from an older release.
 - `e2e:projects` clones each project, points its `_src_path` at a snapshot of the
   working tree, and runs `template:update`, `setup`, `format` and `ci:check`. It fails
-  on a conflict, a `cubert-gap:` marker or output from a shared hk step. It never
-  touches the project checkout.
+  on a conflict, a `cubert-gap:` marker, a file that `format` changes or output from a
+  shared hk step. It never touches the project checkout.
 - `e2e:adopt` follows the adoption steps in [adoption.md](./adoption.md) for two
   layouts. The infra one has an OpenTofu S3 backend and an Ansible project collection,
   and runs with no cloud login. Both layouts run `ci:check` and `audit:deps`. The

@@ -55,8 +55,10 @@ check_project() {
 
   echo "e2e:projects[$name]: setup, format and ci:check"
   CI=1 mise run setup >>"$log" 2>&1 || fail "setup failed"
-  mise run format >>"$log" 2>&1 || fail "format failed"
   git add --all
+  # The documented update flow has no format, so a file it would change fails check.
+  mise run format >>"$log" 2>&1 || fail "format failed"
+  if ! git diff --quiet; then fail "format changed $(git diff --name-only | paste -sd ' ' -)"; fi
   CI=1 mise run ci:check >"$out/$name.check.log" 2>&1 || fail "ci:check failed, see $out/$name.check.log"
   # The project's own steps print what the project chooses.
   local own ignore='^$'
