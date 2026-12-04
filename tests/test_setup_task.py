@@ -143,3 +143,21 @@ def test_setup_fails_on_upgrade_keep_major_and_names_its_replacement(
 
     assert result.returncode == 1
     assert "UPGRADE_KEEP_LINE replaces UPGRADE_KEEP_MAJOR" in result.stderr
+
+
+@pytest.mark.parametrize(("verify", "locks"), [("1", True), ("0", False)])
+def test_setup_relocks_actions_only_when_the_lockfile_fails_verification(
+    tmp_path: Path, project: Path, verify: str, locks: bool
+) -> None:
+    # A template update can bump an action ref and leave an existing lockfile stale.
+    (project / ".github/workflows/actions.lock").write_text("version: 'v0.0.3'\n")
+    stub = STUB_MISE.replace(
+        'case "$1" in',
+        f'case "$*" in *--verify-local*) exit {verify} ;; esac\ncase "$1" in',
+    )
+
+    result = setup(tmp_path, project, stub)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert ("x -- gh-actions-lock --no-interactive" in calls) == locks

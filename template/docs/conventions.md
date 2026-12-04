@@ -62,15 +62,15 @@ What an update does to a missing or removed file:
 - A workflow names each action by its full tag, such as
   `uses: "actions/checkout@v7.0.1"`. A tag can move, so `.github/workflows/actions.lock`
   holds the commit that GitHub runs. `mise run setup` generates the lockfile when it is
-  missing, and the project commits it. Copier never writes it, because its entries
-  depend on the project's own workflows.
+  missing or stale, and the project commits it. Copier never writes it, because its
+  entries depend on the project's own workflows.
 - `gh-actions-lock` writes the lockfile. It also rewrites a SHA pin in a workflow to its
   tag. Run it after you change an action ref by hand, then review the diff. The
   `actions-lock` hk step checks coverage offline, and `audit:actions-lock` checks each
   locked commit online. Dependabot updates the tag and the lockfile together.
-- A template update or a Dependabot bump to a composite action, such as `setup-mise`,
-  leaves the lockfile stale. The `actions-lock` step then fails. Run `gh-actions-lock`
-  and commit the result.
+- A template update, or a Dependabot bump to a project's own composite action, leaves
+  the lockfile stale. The `actions-lock` step then fails. Run `gh-actions-lock`, which
+  `mise run setup` also runs, and commit the result.
 - A composite action (`action.yml`) and a reusable workflow call from another repository
   cannot use the lockfile. Pin them to a commit SHA, with the version in a comment:
   `uses: "actions/cache@<sha>" # v6.1.0`. Dependabot updates both. A workflow that uses
@@ -871,8 +871,8 @@ Notes:
 `mise run template:update` runs `copier update` from the latest cubert tag. It needs a
 clean tree, keeps your earlier answers, and stops with a list of files that have
 conflict markers. `-d <question>=<answer>` changes an answer, and you can repeat it.
-Resolve them, run `mise run setup` (the update can change tools and hooks) and
-`mise run check`, then commit the result as one commit.
+Resolve the conflicts, run `mise run setup` (the update can change tools, hooks and
+action refs) and `mise run check`, then commit the result as one commit.
 
 A `cubert-gap:` comment marks a project workaround for something that cubert lacks.
 After an update, the task lists each marker, so you can remove each workaround that

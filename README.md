@@ -76,9 +76,9 @@ $ mise run template:update   # updates to the latest tag
 
 `template:update` needs a clean tree. It keeps your answers and lists every file with a
 conflict. `-d <question>=<answer>` changes one answer, such as `-d changelog=true`.
-Resolve them, run `mise run setup` and `mise run check`, then commit the update as one
-commit. When the update changes an action ref, the `actions-lock` check fails. Run
-`gh-actions-lock` and commit `actions.lock` with the update.
+Resolve the conflicts, run `mise run setup` and `mise run check`, then commit the update
+as one commit. `setup` also relocks `actions.lock` when the update changes an action
+ref.
 
 ## Adopt cubert in an existing repository
 

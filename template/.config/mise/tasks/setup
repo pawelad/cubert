@@ -76,8 +76,10 @@ fi
 mise install
 
 # Workflows name tags, and GitHub runs the commits in actions.lock. Generated, not
-# rendered: its entries depend on the project's own workflows.
-if [ ! -f .github/workflows/actions.lock ] && compgen -G '.github/workflows/*.y*ml' >/dev/null; then
+# rendered: its entries depend on the project's own workflows. A template update that
+# bumps an action leaves the lockfile stale, so setup relocks then too.
+if compgen -G '.github/workflows/*.y*ml' >/dev/null \
+  && ! GH_ACTIONS_LOCK_REPO_ROOT="$PWD" mise x -- gh-actions-lock --verify-local >/dev/null 2>&1; then
   echo "setup: locking the workflow actions in .github/workflows/actions.lock"
   # It reads GH_TOKEN, GITHUB_TOKEN or the gh login. Anonymous calls allow 60 an hour.
   if [ -z "${GH_TOKEN:-}${GITHUB_TOKEN:-}" ] && [ -n "${MISE_GITHUB_TOKEN:-}" ]; then
