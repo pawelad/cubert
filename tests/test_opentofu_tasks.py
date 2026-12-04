@@ -82,3 +82,40 @@ def test_backend_free_init_uses_the_ignored_validate_data_dir(
     assert result.returncode == 0, result.stderr
     assert f"{name} init" in calls.read_text().splitlines()
     assert f"opentofu/{name}/" in (project / ".gitignore").read_text().splitlines()
+
+
+@pytest.mark.parametrize("upgrade", ["true", "false"])
+def test_lock_installs_modules_into_the_data_dir_that_providers_lock_reads(
+    tmp_path: Path, upgrade: str
+) -> None:
+    # `providers lock` fails on a module call until init installs the module.
+    project = render_template(tmp_path, opentofu="true", openspec="none")
+    name = validate_data_dir(project)
+    script = (project / ".config/mise/tasks/opentofu/lock").read_text()
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    calls = tmp_path / "calls"
+    (tools / "tofu").write_text(f'#!/bin/sh\necho "$TF_DATA_DIR $*" >> {calls}\n')
+    (tools / "tofu").chmod(0o755)
+    env = project_env()
+    env.update(
+        PATH=f"{tools}{os.pathsep}{env['PATH']}",
+        usage_upgrade=upgrade,
+        OPENTOFU_VALIDATE_DATA_DIR=name,
+        OPENTOFU_TASK_ENV="1",
+    )
+
+    result = subprocess.run(  # noqa: S603
+        ["bash", "-c", script],  # noqa: S607
+        cwd=project / "opentofu",
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    init, lock = calls.read_text().splitlines()
+    assert init.startswith(f"{name} init -backend=false")
+    assert ("-upgrade" in init) == (upgrade == "true")
+    assert lock.startswith(f"{name} providers lock")

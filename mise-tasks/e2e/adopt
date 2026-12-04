@@ -260,6 +260,10 @@ infra() {
 
   step "lock file guard"
   sed -i.bak 's/3.6.3/3.6.2/' opentofu/providers.tf && rm opentofu/providers.tf.bak
+  # `providers lock` reads module calls, so opentofu:lock must install modules first.
+  mkdir -p opentofu/modules/label
+  printf 'output "name" {\n  value = "demo"\n}\n' >opentofu/modules/label/main.tf
+  printf '\nmodule "label" {\n  source = "./modules/label"\n}\n' >>opentofu/main.tf
   if mise run check:opentofu >"$out/$layout-lock.log" 2>&1; then
     fail "check:opentofu passed with a stale lock file"
   fi
