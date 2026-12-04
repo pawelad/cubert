@@ -17,7 +17,8 @@ described in [template/docs/conventions.md](../template/docs/conventions.md).
 cubert follows its own template, at the working tree and not at a release:
 
 - `.config/hk`, `.config/lychee.toml`, `.config/typos.toml`, `.config/mise/config.toml`,
-  `.editorconfig` and `.shellcheckrc` link into `template/`.
+  `.config/git/post-checkout`, `.editorconfig`, `.shellcheckrc` and `.github/zizmor.yml`
+  link into `template/`.
 - `.config/mise/tasks/` links each shared task that cubert can run, under its rendered
   name. `release/preview` links to `release/[% if changelog %]preview[% endif %]`.
 - `.github/workflows/pr-title.yml` is a copy, not a link, because GitHub ignores a
@@ -178,6 +179,8 @@ them. These tests read the template itself:
 - `min_version` in `template/.config/mise/config.toml` is the one mise pin. CI installs
   exactly that release, and an older local mise stops. Bump it by hand, to a release
   that Homebrew ships, so a Homebrew install can meet it.
+- The state backup workflow pins the rclone image by tag and digest inside `run:`, where
+  Dependabot cannot see it. Bump both by hand.
 - Dependabot bumps the Actions in cubert's workflows and in the template. It also bumps
   pytest, pytest-xdist and mypy in `uv.lock`, which pins them for cubert's tests and
   type checks.

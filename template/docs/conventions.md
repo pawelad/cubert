@@ -145,7 +145,7 @@ path, so `check/repo` is `check:repo`:
 | `ansible:install`    | Ansible option: installs exactly the pinned collections                  |
 | `release`            | Changelog option: changelog, commit and tag, then push after you confirm |
 | `release:preview`    | Changelog option: prints the entries since the last release tag          |
-| `format`             | Runs the hk fixers on changed files (`--all` for every file)             |
+| `format`             | Runs the hk fixers on changed and untracked files (`--all` for all)      |
 | `clean`              | Runs every `clean:*` task, `clean:worktree` among them                   |
 | `clean:worktree`     | Empties the worktrunk trash                                              |
 | `upgrade`            | Bumps the tools in `mise.toml`. Docker option: also the Dockerfile ARGs  |
