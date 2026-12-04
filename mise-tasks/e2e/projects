@@ -26,7 +26,7 @@ find "$src" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 git -C "$root" ls-files -z --cached --others --exclude-standard --deduplicate \
   | tar --null -C "$root" -T - -cf - | tar -xf - -C "$src"
 git -C "$src" add --all
-git -C "$src" -c user.name=e2e -c user.email=e2e@example.com commit --quiet --no-verify -m "chore: base"
+git -C "$src" -c user.name=e2e -c user.email=e2e@example.com commit --quiet --no-verify --allow-empty -m "chore: base"
 base="$(git -C "$src" rev-parse HEAD)"
 
 # Runs in a subshell, so a failed step stops only its project.
