@@ -34,7 +34,7 @@ tooling in detail. Every project gets that file as `docs/conventions.md`.
 $ mise x pypi:copier -- copier copy gh:pawelad/cubert my-project
 $ cd my-project
 $ git init
-$ mise trust
+$ mise trust --all
 $ mise run setup
 $ git add --all
 $ mise run check

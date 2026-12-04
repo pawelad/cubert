@@ -55,7 +55,7 @@ _message_after_copy: |
   Next steps in [[ _copier_conf.dst_path ]]:
 
     git init     (if it is not a repository yet)
-    mise trust
+    mise trust --all
     mise run setup
     mise run check
 

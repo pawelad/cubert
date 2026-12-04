@@ -168,10 +168,11 @@ The `opentofu` option adds `check:opentofu` and the `opentofu:` tasks. Each one 
 answers to `tofu:`, the CLI's name, such as `tofu:init`. `opentofu:init`,
 `opentofu:plan` and `opentofu:apply` run from any directory. They load
 `<opentofu_dir>/mise.toml`, and read the credentials as
-[Operator credentials](#operator-credentials) describes. The root `mise.toml` never
-loads them, so other tasks and hooks do not see them. Extra arguments go to `tofu`, and
-paths are relative to the OpenTofu directory. Name a saved plan `*.tofuplan`, which
-`.gitignore` covers:
+[Operator credentials](#operator-credentials) describes. `mise trust --all` trusts that
+file, so a run with no terminal, such as an agent's, prints no trust warning. The root
+`mise.toml` never loads the credentials, so other tasks and hooks do not see them. Extra
+arguments go to `tofu`, and paths are relative to the OpenTofu directory. Name a saved
+plan `*.tofuplan`, which `.gitignore` covers:
 
 ```console
 $ mise run tofu:plan -out=reviewed.tofuplan
