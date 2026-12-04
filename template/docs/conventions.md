@@ -853,7 +853,8 @@ Notes:
   version, such as `.python-version`. A pin past its `UPGRADE_KEEP_LINE` line fails the
   task until you raise the line.
 - Dependabot bumps GitHub Actions and the package ecosystems monthly. It has no
-  ecosystem for `mise.toml`.
+  ecosystem for `mise.toml`. It skips the template-owned workflows and actions, which
+  cubert bumps.
 - `dependabot.yml` is merged. Put a project key, such as an `ignore` rule, in the shared
   entry, below its `Project keys` marker. Dependabot rejects a second entry for the same
   ecosystem and directory. Add a new ecosystem at the end of the file.

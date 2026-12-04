@@ -12,6 +12,12 @@ updates:
     directories:
       - "/"
       - "/.github/actions/*"
+    # cubert bumps the template-owned files. A project bump there conflicts on update.
+    exclude-paths:
+      - ".github/actions/setup-mise/**"
+      - ".github/workflows/cubert-*.yml"
+      - ".github/workflows/opentofu-state-backup.yml"
+      - ".github/workflows/pr-title.yml"
     # Project keys for this entry, such as `ignore`, go below this line.
     schedule:
       interval: "monthly"

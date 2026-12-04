@@ -7,6 +7,7 @@ template-owned from merged files. This test cannot check that split.
 from __future__ import annotations
 
 import re
+from fnmatch import fnmatch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,3 +126,28 @@ def test_every_skip_if_exists_entry_is_anchored_to_the_project_root() -> None:
     # Copier matches like .gitignore: `biome.json` also skips `.config/biome.json`.
     unanchored = [entry for entry in raw_skip_if_exists() if not entry.startswith("/")]
     assert not unanchored, f"Start each entry with /: {unanchored}"
+
+
+def test_dependabot_skips_only_the_template_owned_action_files() -> None:
+    # A project's Dependabot bump to a template-owned pin conflicts on the next update.
+    text = (ROOT / "template/.github/dependabot.yml.jinja").read_text()
+    excluded = re.findall(r'^      - "(\.github/[^"]+)"$', text, re.MULTILINE)
+    owned = [
+        path
+        for path in template_files()
+        if path.startswith((".github/workflows/", ".github/actions/"))
+        and kinds_of(path, table_rows()) == ["Template-owned"]
+    ]
+    missed = [path for path in owned if not any(fnmatch(path, g) for g in excluded)]
+    assert owned
+    assert not missed, f"Add to exclude-paths in dependabot.yml: {missed}"
+    # Dependabot's own fnmatch also lets `*` cross `/`, so this matches what it skips.
+    project_owned = [
+        path
+        for path in template_files()
+        if path.startswith((".github/workflows/", ".github/actions/"))
+        and kinds_of(path, table_rows()) == ["Project-owned"]
+    ]
+    hidden = [p for p in project_owned if any(fnmatch(p, g) for g in excluded)]
+    assert project_owned
+    assert not hidden, f"exclude-paths skips project-owned files: {hidden}"
