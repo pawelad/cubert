@@ -73,8 +73,10 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 
 - On "final review", ask which model reviews the work. Offer all options and skip. Put
   the other tool first. Antigravity lists Claude Code first. The options:
-  - Antigravity with Gemini: `agy --model gemini-4-carbon-high -p="<prompt>"`.
-  - Antigravity with Opus: `agy --model claude-opus-5-5-high -p="<prompt>"`.
+  - Antigravity with Gemini:
+    `agy --model gemini-4-carbon-high --settings='{"allowNonWorkspaceAccess":false}' -p="<prompt>"`.
+  - Antigravity with Opus:
+    `agy --model claude-opus-5-5-high --settings='{"allowNonWorkspaceAccess":false}' -p="<prompt>"`.
   - Claude Code with Opus:
     `claude -p --model claude-opus-5-5 --effort high --permission-mode plan "<prompt>"`.
 - Set `<range>` to `<sha>..HEAD`, with `<sha>` from `git merge-base main HEAD`. On main,
@@ -85,7 +87,10 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
   file:line. Do not edit files."
 - Run the review in the background. It can outlast the shell timeout.
 - Do not pass `--mode plan` to agy. Headless plan mode denies every shell command.
-- agy exits 0 when it denies a tool. Treat "no output produced" as a failed review.
+- The agy setting stops file reads outside the repository. It does not stop writes or
+  shell reads, such as `cat`.
+- agy exits 0 when it denies a tool, such as a read outside the repository. Treat "no
+  output produced" as a failed review.
 
 ### Commit
 
