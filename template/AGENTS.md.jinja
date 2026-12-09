@@ -32,10 +32,11 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - Before you add a dependency, present two options with pros and cons. "Should we use
   X?" asks for a comparison.
 [% if secrets_provider == 'proton-pass' %]
-- Ask before you write operator credentials, such as with `fnox set` or
-  `pass-cli item create`.
+- Ask before you write operator credentials, such as with `mise run secrets:set`. One
+  approval can cover a listed batch of values.
 [% elif secrets_provider == 'age' %]
 - Ask before you write operator credentials, such as with `fnox set` or `fnox remove`.
+  One approval can cover a listed batch of values.
 [% endif %]
 
 ## Never
@@ -49,6 +50,8 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - Never print a generated secret. Pipe it into the project secret store.
 [% if secrets_provider == 'proton-pass' %]
 - Never print secrets with `fnox get`, `fnox export` or `pass-cli item view`.
+- Never run `fnox set`. With Proton Pass, it stores the value in `fnox.toml` in
+  plaintext.
 [% elif secrets_provider == 'age' %]
 - Never print secrets with `fnox get`, `fnox export` or `fnox edit`.
 [% endif %]

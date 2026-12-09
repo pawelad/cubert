@@ -44,10 +44,13 @@ def test_ansible_only_project_gets_no_opentofu_hook_or_vault_link(
     project: Path,
 ) -> None:
     wt = tomllib.loads((project / ".config/wt.toml").read_text())
+    agents = (project / "AGENTS.md").read_text()
 
     assert "post-start" not in wt
     assert ".vault_pass" not in (project / ".worktreelinks").read_text()
     assert "`ansible:playbook` reads" in (project / "docs/setup.md").read_text()
+    assert "such as with `mise run secrets:set`. One" in agents
+    assert "- Never run `fnox set`." in agents
 
 
 def test_vault_link_stays_without_proton_pass(tmp_path: Path) -> None:

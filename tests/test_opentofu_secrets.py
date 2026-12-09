@@ -86,6 +86,8 @@ def test_agent_and_spec_rules_match_the_provider(project: tuple[str, Path]) -> N
 
     assert ("`fnox get`" in agents) == (provider != "none")
     assert ("`pass-cli item view`" in agents) == (provider == "proton-pass")
+    assert ("`mise run secrets:set`" in agents) == (provider == "proton-pass")
+    assert ("- Never run `fnox set`." in agents) == (provider == "proton-pass")
     assert (root / ".config/mise/tasks/secrets/set").exists() == (
         provider == "proton-pass"
     )
