@@ -9,7 +9,8 @@ import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtin
 // bin/ and warns of a broken setup, so the steps add it first. `-q` drops the summary
 // and the offline warning of a clean run, and keeps the findings. ansible-core warns of
 // its own deprecated callbacks when ansible-lint loads them, which no project can fix.
-local ansibleLint = #"PATH="$(dirname "$(realpath "$(command -v ansible-lint)")"):$PATH" ANSIBLE_DEPRECATION_WARNINGS=False ansible-lint -q --nocolor"#
+// ansible-core 2.22 imports DSA, and cryptography 51 warns on that import.
+local ansibleLint = #"PATH="$(dirname "$(realpath "$(command -v ansible-lint)")"):$PATH" ANSIBLE_DEPRECATION_WARNINGS=False PYTHONWARNINGS="${PYTHONWARNINGS:+$PYTHONWARNINGS,}ignore:DSA is deprecated" ansible-lint -q --nocolor"#
 [% endif %]
 [% if python or typescript or docker or opentofu or ansible or openspec != 'none' %]
 steps {
