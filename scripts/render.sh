@@ -28,11 +28,12 @@ if [ "$python" = true ]; then ts_dirs='["apps/web", "apps/api"]'; else ts_dirs='
 ones="${flags//[^1]/}"
 license="MPL-2.0" year=()
 if [ $((${#ones} % 2)) -eq 1 ]; then license="ARR" year=(-d copyright_year=2026); fi
-# Pick the credential store from ansible and changelog. The pairwise set then renders
-# each store, and none both with and without the state backup (test_render_pairwise.py).
+# Pick the credential store from the tools and changelog. The pairwise set then renders
+# each store, none with and without the state backup, and Proton Pass with Ansible only
+# (test_render_pairwise.py).
 secrets_provider=none secrets=()
-if [ "$opentofu" = true ]; then
-  if [ "$ansible" = true ]; then
+if [ "$opentofu" = true ] || [ "$ansible" = true ]; then
+  if [ "$opentofu" = true ] && [ "$ansible" = true ]; then
     # A public key: no test needs the identity.
     secrets_provider=age secrets=(-d secrets_age_recipient=age12qrxf73pllq0kn0rjz07auqsc4jm0h5357eh2v4y4v8hpgdqdu9szdjrx8)
   elif [ "$changelog" = true ]; then
@@ -100,6 +101,9 @@ run() {
     # `fnox list` parses the config and reads no provider, so it needs no login.
     if [ "$secrets_provider" != none ]; then (cd "$opentofu_dir" && fnox list); fi
   fi
+  if [ "$ansible" = true ] && [ "$secrets_provider" = proton-pass ]; then
+    (cd "$ansible_dir" && fnox list)
+  fi
 
   # The lockfile scan needs the network, so it runs here and not in check.
   mise run audit:deps
@@ -137,6 +141,9 @@ run() {
     expect_hook_failure ansible_template_expression "ansible-template" "cubert-jinja:"
     expect_hook_failure ansible_template_statement "ansible-template" "cubert-jinja:"
     expect_hook_failure ansible_template_custom "ansible-template" "cubert-jinja:"
+    if [ "$secrets_provider" = proton-pass ]; then
+      expect_hook_failure ansible_secrets ansible-secrets "default=undef()"
+    fi
   fi
   if [ "$openspec" = spec-driven ]; then
     expect_hook_failure openspec_warning openspec

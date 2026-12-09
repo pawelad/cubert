@@ -127,6 +127,14 @@ steps {
     )
     check = "\"$(git rev-parse --show-toplevel)/.config/hk/checks/check_collections.py\" ."
   }
+  // An inventory env lookup without default=undef() deploys an empty string when fnox
+  // has no value for it. ansible.cfg names the inventory, so any file can change it.
+  ["ansible-secrets"] = new Step {
+    dir = "[[ ansible_dir ]]"
+    glob = List("**/*")
+    exclude = List("collections/**")
+    check = "\"$(git rev-parse --show-toplevel)/.config/hk/checks/check_ansible_secrets.py\" ."
+  }
   ["ansible-template"] = new Step {
     dir = "[[ ansible_dir ]]"
     glob = List("**/*.j2")

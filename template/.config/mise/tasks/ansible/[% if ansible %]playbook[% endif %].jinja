@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Run an Ansible playbook, with the secrets in fnox.toml when it exists"
+#MISE dir="[[ ansible_dir ]]"
+#USAGE arg "<playbook>" help="Playbook, relative to [[ ansible_dir ]], such as playbooks/site.yml"
+#USAGE arg "[args]..." help="More ansible-playbook flags, such as --tags web --check"
+set -euo pipefail
+
+# A checkout keeps its old collections until `mise run ansible:install` runs there.
+"$(git rev-parse --show-toplevel)/.config/hk/checks/check_collections.py" .
+
+# With fnox.toml, fnox holds the secrets, and only ansible-playbook gets them.
+if [ -f fnox.toml ]; then exec fnox exec -- ansible-playbook "$@"; fi
+exec ansible-playbook "$@"

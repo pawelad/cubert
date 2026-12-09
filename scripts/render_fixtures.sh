@@ -189,6 +189,20 @@ YAML
   ansible.builtin.debug:
     msg: "hello"
 YAML
+  if [ "$secrets_provider" = proton-pass ]; then ansible_secrets_fixture; fi
+}
+
+# An inventory that reads one secret from fnox, which the ansible-secrets hook checks.
+ansible_secrets_fixture() {
+  mkdir -p "$ansible_dir/inventory/group_vars"
+  printf 'inventory = inventory/\n' >>"$ansible_dir/ansible.cfg"
+  printf -- '---\nall:\n  hosts:\n    localhost:\n' >"$ansible_dir/inventory/hosts.yml"
+  cat >"$ansible_dir/inventory/group_vars/all.yml" <<'YAML'
+---
+demo_password: "{{ lookup('ansible.builtin.env', 'DEMO_PASSWORD', default=undef()) }}"
+YAML
+  printf 'DEMO_PASSWORD = { provider = "proton", value = "Demo/password", description = "demo_password" }\n' \
+    >>"$ansible_dir/fnox.toml"
 }
 
 openspec_fixture() {
@@ -327,6 +341,11 @@ break_ansible() {
 break_ansible_collections() {
   printf -- '---\ncollections:\n  - name: "demo.pinned"\n    version: "1.0.0"\n' \
     >"$ansible_dir/requirements.yml"
+}
+# Without default=undef(), an unset name deploys an empty string.
+break_ansible_secrets() {
+  printf -- '---\ndemo_password: "{{ lookup(\x27env\x27, \x27DEMO_PASSWORD\x27) }}"\n' \
+    >"$ansible_dir/inventory/group_vars/all.yml"
 }
 break_ansible_template_expression() {
   printf '{{ greeting\n' >"$ansible_dir/roles/demo/templates/config.j2"

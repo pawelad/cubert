@@ -6,11 +6,11 @@ belongs to the template: change it in cubert, not here. Project setup lives in
 
 ## File ownership
 
-| Kind           | Files                                                                                                                                                                                                                                                                                                                                                                                                                                           | On `copier update`            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Template-owned | `.config/` except `wt.toml`, `.editorconfig`, `.shellcheckrc`, `.dclintrc.yaml`, `.github/actions/setup-mise/`, `.github/workflows/cubert-check.yml`, `.github/workflows/cubert-audit.yml`, `.github/workflows/pr-title.yml`, `.github/workflows/opentofu-state-backup.yml`, `.github/zizmor.yml`, `.github/CODEOWNERS`, `docs/conventions.md`, `openspec/schemas/`                                                                             | Takes the template's changes  |
-| Merged         | `AGENTS.md`, `README.md`, `docs/README.md`, `.config/wt.toml`, `.gitignore`, `.git-blame-ignore-revs`, `.github/dependabot.yml`, `openspec/config.yaml`                                                                                                                                                                                                                                                                                         | Merges your additions         |
-| Project-owned  | `mise.toml`, `hk.pkl`, `dprint.json`, `.yamllint`, `biome.json`, `mise-tasks/`, `.github/workflows/ci.yml`, `.github/workflows/audit.yml`, `.worktreeinclude`, `.worktreelinks`, `docs/setup.md`, `LICENSE`, `CONTRIBUTING.md`, `pyproject.toml`, `.python-version`, `cliff.toml`, `CHANGELOG.md`, `<opentofu_dir>/versions.tf`, `<opentofu_dir>/mise.toml`, `<opentofu_dir>/fnox.toml`, `openspec/changes/.gitkeep`, `openspec/specs/.gitkeep` | Created once, then left alone |
+| Kind           | Files                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | On `copier update`            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Template-owned | `.config/` except `wt.toml`, `.editorconfig`, `.shellcheckrc`, `.dclintrc.yaml`, `.github/actions/setup-mise/`, `.github/workflows/cubert-check.yml`, `.github/workflows/cubert-audit.yml`, `.github/workflows/pr-title.yml`, `.github/workflows/opentofu-state-backup.yml`, `.github/zizmor.yml`, `.github/CODEOWNERS`, `docs/conventions.md`, `openspec/schemas/`                                                                                                        | Takes the template's changes  |
+| Merged         | `AGENTS.md`, `README.md`, `docs/README.md`, `.config/wt.toml`, `.gitignore`, `.git-blame-ignore-revs`, `.github/dependabot.yml`, `openspec/config.yaml`                                                                                                                                                                                                                                                                                                                    | Merges your additions         |
+| Project-owned  | `mise.toml`, `hk.pkl`, `dprint.json`, `.yamllint`, `biome.json`, `mise-tasks/`, `.github/workflows/ci.yml`, `.github/workflows/audit.yml`, `.worktreeinclude`, `.worktreelinks`, `docs/setup.md`, `LICENSE`, `CONTRIBUTING.md`, `pyproject.toml`, `.python-version`, `cliff.toml`, `CHANGELOG.md`, `<opentofu_dir>/versions.tf`, `<opentofu_dir>/mise.toml`, `<opentofu_dir>/fnox.toml`, `<ansible_dir>/fnox.toml`, `openspec/changes/.gitkeep`, `openspec/specs/.gitkeep` | Created once, then left alone |
 
 Copier treats template-owned and merged files the same way: a 3-way merge of the
 template's change and your edit. The kinds differ in how you edit them. A change to a
@@ -143,6 +143,7 @@ path, so `check/repo` is `check:repo`:
 | `test:typescript`    | TypeScript option: runs each directory's test script, or `bun test`      |
 | `typescript:install` | TypeScript option: runs `bun install` in each directory                  |
 | `ansible:install`    | Ansible option: installs exactly the pinned collections                  |
+| `ansible:playbook`   | Ansible option: runs a playbook, in `fnox exec` with `fnox.toml`         |
 | `release`            | Changelog option: changelog, commit and tag, then push after you confirm |
 | `release:preview`    | Changelog option: prints the entries since the last release tag          |
 | `format`             | Runs the hk fixers on changed and untracked files (`--all` for all)      |
@@ -232,6 +233,12 @@ stays. Ansible must look in that directory first, so `ansible.cfg` needs
 `collections_path = ./collections` under `[defaults]`. The `ansible-collections` hook
 fails when the installed set differs from the pins.
 
+`mise run ansible:playbook <playbook>` runs `ansible-playbook` in `<ansible_dir>`, with
+any extra flags, such as `--tags web`. It first checks the installed collections, as the
+`ansible-collections` hook does. With `<ansible_dir>/fnox.toml`, it runs in `fnox exec`,
+as [Operator credentials](#operator-credentials) describes. A project deploy task calls
+it, such as `mise run ansible:playbook playbooks/site.yml --limit web`.
+
 The `ansible-template` hook parses changed `.j2` files with a custom ansible-lint rule.
 It uses the existing Jinja installation, Ansible's configured extensions and `#jinja2:`
 delimiter overrides. It does not render values or resolve filters, so syntax checks need
@@ -316,7 +323,8 @@ them, and prints the line to add.
 
 ### Operator credentials
 
-The `secrets_provider` answer sets where the OpenTofu operator credentials live:
+The `secrets_provider` answer sets where the operator credentials for OpenTofu and
+Ansible live:
 
 | Answer        | Store                                         | Loaded by                     |
 | ------------- | --------------------------------------------- | ----------------------------- |
@@ -342,12 +350,20 @@ command whose output is saved or compared passes `--no-redact`, because a mask w
 change it. `tofu` runs with `-input=false`, so a variable without a value fails with its
 name and does not wait on a prompt.
 
+With `proton-pass` and the Ansible option, `<ansible_dir>/fnox.toml` lists the secrets
+that the inventory reads, with the same settings. `ansible:playbook` runs in `fnox exec`
+when that file exists. The inventory reads each value as
+`lookup('ansible.builtin.env', '<NAME>', default=undef())`. Without `default=undef()`,
+an unset name deploys an empty string. The `ansible-secrets` hook checks the inventory
+that `ansible.cfg` names. It rejects any other `env` lookup, and a name with no
+`fnox.toml` entry. Without `<ansible_dir>/fnox.toml`, it checks nothing.
+
 Proton Pass holds one vault per project, and one custom item per service. A field name
 is the variable name without `TF_VAR_` and without the service prefix:
 `TF_VAR_cloudflare_api_token` is the `api_token` field of the `Cloudflare` item. Secrets
 use hidden fields. Other values, such as an account ID, use text fields. OpenTofu's own
-values, such as the state passphrase, go in the `OpenTofu` item. Log in once per machine
-with `pass-cli login`.
+values, such as the state passphrase, go in the `OpenTofu` item. OpenTofu and Ansible
+share an item when both read a value. Log in once per machine with `pass-cli login`.
 
 With age, `fnox set <NAME>` encrypts a value into `fnox.toml` for the
 `secrets_age_recipient` key. Decryption reads the identity in `~/.config/fnox/age.txt`.
@@ -365,8 +381,8 @@ brings the tools, rules and worktree hook:
 $ mise run template:update -d secrets_provider=proton-pass -d secrets_vault=<vault>
 ```
 
-`<opentofu_dir>/mise.toml` and `fnox.toml` are project-owned, so create, edit or delete
-them by hand.
+`<opentofu_dir>/mise.toml` and both `fnox.toml` files are project-owned, so create, edit
+or delete them by hand.
 
 ### OpenTofu state backup
 

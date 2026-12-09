@@ -90,9 +90,11 @@ Copy from GitHub, not from a local clone. Copier records the source in
    tasks replace them. With `secrets_provider: none`, keep `.env` in the OpenTofu
    directory, and load it from `<opentofu_dir>/mise.toml`. With fnox, list each value in
    `<opentofu_dir>/fnox.toml`, then delete `.env`, `.env.example` and the `.env` line in
-   `.worktreelinks`. A project that already copies its state from R2 to B2 answers
-   `opentofu_state_backup`. It then deletes its own backup workflow and script, and
-   keeps its OpenTofu resources. Check them against
+   `.worktreelinks`. With Proton Pass and Ansible, list each inventory secret in
+   `<ansible_dir>/fnox.toml`, and run playbooks through `ansible:playbook`. Then delete
+   the vault password file and its `.worktreelinks` line. A project that already copies
+   its state from R2 to B2 answers `opentofu_state_backup`. It then deletes its own
+   backup workflow and script, and keeps its OpenTofu resources. Check them against
    [OpenTofu state backup](../template/docs/conventions.md#opentofu-state-backup).
 6. List generated and vendored data in `hk-frozen.pkl`, so the hk steps and dprint skip
    it. Add it to `dprint.json` too, if an editor formats with dprint. Run

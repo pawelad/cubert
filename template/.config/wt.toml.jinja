@@ -4,7 +4,7 @@
 
 [pre-start]
 setup = "mise run worktree:setup"
-[% if secrets_provider == 'proton-pass' %]
+[% if opentofu and secrets_provider == 'proton-pass' %]
 
 # Initializes only with a Proton Pass session, and never waits on a login prompt.
 # `mise exec` finds pass-cli even when the hook shell has no mise activation.

@@ -43,20 +43,20 @@ $ git commit -m "chore: start from the cubert template"
 
 Copier asks these questions:
 
-| Question                                                                   | Default           |
-| -------------------------------------------------------------------------- | ----------------- |
-| `project_name`, `description`                                              | none              |
-| `github_owner`                                                             | `pawelad`         |
-| `license`: `MPL-2.0` or all rights reserved                                | `MPL-2.0`         |
-| `copyright_year`, for all rights reserved                                  | none              |
-| `python`, `docker`, `opentofu` (`opentofu_dir`), `ansible` (`ansible_dir`) | `false`           |
-| `opentofu_state_backup` (`opentofu_state_bucket`), for `opentofu`          | `false`           |
-| `secrets_provider`, for `opentofu`: `proton-pass`, `age` or `none`         | `none`            |
-| `secrets_vault`, for `proton-pass`; `secrets_age_recipient`, for `age`     | none              |
-| `typescript` (`typescript_dirs`, a list of directories with package.json)  | `false` (`["."]`) |
-| `openspec`: `none`, `changes-only` or `spec-driven`                        | `changes-only`    |
-| `openspec_changes_tracked`, for `openspec`                                 | `true`            |
-| `changelog`                                                                | `false`           |
+| Question                                                                      | Default           |
+| ----------------------------------------------------------------------------- | ----------------- |
+| `project_name`, `description`                                                 | none              |
+| `github_owner`                                                                | `pawelad`         |
+| `license`: `MPL-2.0` or all rights reserved                                   | `MPL-2.0`         |
+| `copyright_year`, for all rights reserved                                     | none              |
+| `python`, `docker`, `opentofu` (`opentofu_dir`), `ansible` (`ansible_dir`)    | `false`           |
+| `opentofu_state_backup` (`opentofu_state_bucket`), for `opentofu`             | `false`           |
+| `secrets_provider`, for `opentofu` or `ansible`: `proton-pass`, `age`, `none` | `none`            |
+| `secrets_vault`, for `proton-pass`; `secrets_age_recipient`, for `age`        | none              |
+| `typescript` (`typescript_dirs`, a list of directories with package.json)     | `false` (`["."]`) |
+| `openspec`: `none`, `changes-only` or `spec-driven`                           | `changes-only`    |
+| `openspec_changes_tracked`, for `openspec`                                    | `true`            |
+| `changelog`                                                                   | `false`           |
 
 `mise run setup` pins the seeded `latest` tool versions in `mise.toml` and generates
 `.github/workflows/actions.lock`. Commit `mise.toml`, `mise.lock`, `.mise/locks/` and

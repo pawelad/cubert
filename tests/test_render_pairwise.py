@@ -53,3 +53,14 @@ def test_opentofu_renders_cover_each_credential_store_and_backup_shape() -> None
     assert {store for store, _ in shapes} == {"none", "proton-pass", "age"}
     assert {("none", True), ("none", False)} <= shapes
     assert {backup for store, backup in shapes if store != "none"} == {True, False}
+
+
+def test_ansible_renders_without_opentofu_cover_proton_pass() -> None:
+    # Mirrors scripts/render.sh: without opentofu, changelog picks proton-pass.
+    stores = set()
+    for name in pairwise_names():
+        _, _, t, a, c, _, _ = NAME.match(name).groups()  # type: ignore[union-attr]
+        if t == "0" and a == "1":
+            stores.add("proton-pass" if c == "1" else "none")
+
+    assert stores == {"proton-pass", "none"}

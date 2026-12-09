@@ -48,6 +48,7 @@ _skip_if_exists:
   - "/[[ opentofu_dir ]]/versions.tf"
   - "/[[ opentofu_dir ]]/mise.toml"
   - "/[[ opentofu_dir ]]/fnox.toml"
+  - "/[[ ansible_dir ]]/fnox.toml"
   - "/openspec/changes/.gitkeep"
   - "/openspec/specs/.gitkeep"
 
@@ -174,25 +175,25 @@ opentofu_state_bucket:
 
 secrets_provider:
   type: "str"
-  help: "Where the OpenTofu operator credentials live"
+  help: "Where the operator credentials for OpenTofu and Ansible live"
   choices:
     A Proton Pass vault, through fnox: "proton-pass"
     age-encrypted in fnox.toml: "age"
     A gitignored .env file: "none"
   default: "none"
-  when: "[[ opentofu ]]"
+  when: "[[ opentofu or ansible ]]"
 
 # No default: each project gets its own vault, and a shared name would mix projects.
 secrets_vault:
   type: "str"
   help: "Proton Pass vault that holds this project's operator credentials"
-  when: "[[ opentofu and secrets_provider == 'proton-pass' ]]"
+  when: "[[ (opentofu or ansible) and secrets_provider == 'proton-pass' ]]"
   validator: "[% if not secrets_vault %]Required[% endif %]"
 
 secrets_age_recipient:
   type: "str"
   help: "age public key for the credentials: age-keygen -y ~/.config/fnox/age.txt"
-  when: "[[ opentofu and secrets_provider == 'age' ]]"
+  when: "[[ (opentofu or ansible) and secrets_provider == 'age' ]]"
   validator: |
     [% if not secrets_age_recipient | regex_search('^age1[02-9ac-hj-np-z]{58}$') %]
     Enter an age public key, which starts with age1.
