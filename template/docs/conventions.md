@@ -144,6 +144,7 @@ path, so `check/repo` is `check:repo`:
 | `typescript:install` | TypeScript option: runs `bun install` in each directory                  |
 | `ansible:install`    | Ansible option: installs exactly the pinned collections                  |
 | `ansible:playbook`   | Ansible option: runs a playbook, in `fnox exec` with `fnox.toml`         |
+| `secrets:set`        | Proton Pass: writes a value from stdin, and adds its `fnox.toml` entry   |
 | `release`            | Changelog option: changelog, commit and tag, then push after you confirm |
 | `release:preview`    | Changelog option: prints the entries since the last release tag          |
 | `format`             | Runs the hk fixers on changed and untracked files (`--all` for all)      |
@@ -364,6 +365,17 @@ is the variable name without `TF_VAR_` and without the service prefix:
 use hidden fields. Other values, such as an account ID, use text fields. OpenTofu's own
 values, such as the state passphrase, go in the `OpenTofu` item. OpenTofu and Ansible
 share an item when both read a value. Log in once per machine with `pass-cli login`.
+
+Write a Proton Pass value with `mise run secrets:set <NAME> <Item/field>`. It reads the
+value from stdin, or from a hidden prompt in a terminal. pass-cli writes the field, and
+a new name gets its `fnox.toml` entry, which needs `--description`. `--text` stores a
+value that is not a secret in a text field, with `sensitive = false`. With both options,
+`--for opentofu` or `--for ansible` picks the file for a new name. A new item reads the
+value from stdin. pass-cli has no stdin form to change an existing item, so the value is
+on its command line for a moment.
+
+Never run `fnox set` with `proton-pass`. It reports success, but stores the value in
+`fnox.toml` in plaintext, and `fnox set --dry-run` prints it.
 
 With age, `fnox set <NAME>` encrypts a value into `fnox.toml` for the
 `secrets_age_recipient` key. Decryption reads the identity in `~/.config/fnox/age.txt`.

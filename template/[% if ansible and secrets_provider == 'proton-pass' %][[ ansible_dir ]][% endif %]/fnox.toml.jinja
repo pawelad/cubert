@@ -8,7 +8,8 @@ env = "exec"
 redact_exec = true
 
 # One custom item per service, shared with OpenTofu where both read a value. Secrets
-# use hidden fields, other values use text fields.
+# use hidden fields, other values use text fields. Write a value with
+# `mise run secrets:set`, never with `fnox set`: fnox stores it here in plaintext.
 [providers.proton]
 type = "proton-pass"
 vault = "[[ secrets_vault ]]"
