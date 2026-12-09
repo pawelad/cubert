@@ -19,9 +19,6 @@ case "$*" in
 esac
 """
 
-STUB_ANSIBLE = """#!/bin/sh
-"""
-
 STUB_UV = """#!/bin/sh
 printf 'uv %s\\n' "$*" >> "$CALLS"
 exit "${UV_STATUS:-0}"
@@ -31,22 +28,35 @@ STUB_ENV = """#!/bin/sh
 printf '%s\\n' "$*" >> "$CALLS"
 case "$2" in
   install)
-    printf '%s\\n' "$ANSIBLE_VAULT_PASSWORD_FILE" > "$CALLS.vault_path"
-    cat "$ANSIBLE_VAULT_PASSWORD_FILE" > "$CALLS.vault"
+    printf '%s\\n' "${ANSIBLE_VAULT_PASSWORD_FILE:-}" > "$CALLS.vault_path"
+    if [ -n "${ANSIBLE_VAULT_PASSWORD_FILE:-}" ]; then
+      cat "$ANSIBLE_VAULT_PASSWORD_FILE" > "$CALLS.vault"
+    fi
     ;;
 esac
 """
 
 
 def run_task(
-    tmp_path: Path, *, ansible: bool = False, uv_lock: bool = False, **env: str
+    tmp_path: Path,
+    *,
+    ansible_cfg: str | None = None,
+    uv_lock: bool = False,
+    **env: str,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
-    """Run the task in `tmp_path` with stubs, and return the result and the calls."""
+    """Run the task in `tmp_path` with stubs, and return the result and the calls.
+
+    `ansible_cfg` is the text of a tracked `ansible/ansible.cfg`.
+    """
     tools = tmp_path / "bin"
     tools.mkdir()
     stubs = {"mise": STUB_MISE, "uv": STUB_UV}
-    if ansible:
-        stubs = {"mise": STUB_ENV, "ansible-playbook": STUB_ANSIBLE}
+    if ansible_cfg is not None:
+        stubs = {"mise": STUB_ENV}
+        (tmp_path / "ansible").mkdir()
+        (tmp_path / "ansible/ansible.cfg").write_text(ansible_cfg)
+        subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)  # noqa: S607
+        subprocess.run(["git", "add", "ansible"], cwd=tmp_path, check=True)  # noqa: S607
     if uv_lock:
         (tmp_path / "uv.lock").touch()
     for name, body in stubs.items():
@@ -107,12 +117,25 @@ def test_skip_list_with_a_task_outside_the_groups_fails(tmp_path: Path) -> None:
     assert "check:tool:sync" in result.stderr
 
 
-def test_ci_with_ansible_gets_a_throwaway_vault_password(tmp_path: Path) -> None:
-    result, _ = run_task(tmp_path, ansible=True, CI="true")
+def test_ci_with_a_vault_password_file_gets_a_throwaway_one(tmp_path: Path) -> None:
+    cfg = "[defaults]\n  vault_password_file = .vault_pass\n"
+
+    result, _ = run_task(tmp_path, ansible_cfg=cfg, CI="true")
 
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "calls.vault").read_text().strip()
     assert not Path((tmp_path / "calls.vault_path").read_text().strip()).exists()
+
+
+def test_ci_without_a_vault_password_file_sets_no_vault_password(
+    tmp_path: Path,
+) -> None:
+    cfg = "[defaults]\ninventory = inventories/\n# vault_password_file = .vault_pass\n"
+
+    result, _ = run_task(tmp_path, ansible_cfg=cfg, CI="true")
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "calls.vault_path").read_text() == "\n"
 
 
 def test_skip_install_omits_install_while_running_checks_and_tests(

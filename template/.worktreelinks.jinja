@@ -4,7 +4,7 @@
 [% if opentofu and secrets_provider == 'none' %]
 [[ opentofu_dir ]]/.env
 [% endif %]
-[% if ansible %]
+[% if ansible and secrets_provider != 'proton-pass' %]
 [[ ansible_dir ]]/.vault_pass
 [% endif %]
 [% if openspec != 'none' and not openspec_changes_tracked %]

@@ -5,7 +5,7 @@ set -euo pipefail
 # An `ansible.cfg` with `vault_password_file` fails every Ansible run when the file is
 # missing. Syntax checks and linters only parse, so any password works for them.
 if [ -n "${CI:-}" ] && [ -z "${ANSIBLE_VAULT_PASSWORD_FILE:-}" ] \
-  && command -v ansible-playbook >/dev/null; then
+  && git grep -qE '^[[:space:]]*vault_password_file[[:space:]]*=' -- '*ansible.cfg'; then
   ANSIBLE_VAULT_PASSWORD_FILE="$(mktemp)"
   trap 'rm -f "$ANSIBLE_VAULT_PASSWORD_FILE"' EXIT
   echo "throwaway" >"$ANSIBLE_VAULT_PASSWORD_FILE"

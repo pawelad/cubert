@@ -720,8 +720,8 @@ how many CI minutes a project spends, so each project sets its own.
   override when its checks need project dependencies. `mise run ci:check` runs the same
   job locally.
 - In CI, `ci:check` points `ANSIBLE_VAULT_PASSWORD_FILE` at a throwaway password file
-  when Ansible is installed. An `ansible.cfg` with `vault_password_file` then works
-  without the real file. A check that decrypts a value still fails.
+  when a tracked `ansible.cfg` sets `vault_password_file`. Ansible then works without
+  the real file. A check that decrypts a value still fails.
 - The `Check` job caches mise's tools, the OpenTofu providers and the Ansible
   collections from `requirements.yml`.
 - `ci:check` runs `install` with `UV_LOCKED=1`, so a stale `uv.lock` fails CI. With
@@ -806,9 +806,9 @@ Every way to create a worktree runs `mise run worktree:setup`:
    so agent output outlives the worktree.
 2. Links each path in `.worktreelinks` to the primary checkout. Use it for operator
    credentials, which are the same on every branch (`<opentofu_dir>/.env` with
-   `secrets_provider: none`, and `<ansible_dir>/.vault_pass`). A path with a trailing
-   `/` is a directory that setup creates in the primary checkout first, such as
-   `openspec/changes/`.
+   `secrets_provider: none`, and `<ansible_dir>/.vault_pass` without Proton Pass). A
+   path with a trailing `/` is a directory that setup creates in the primary checkout
+   first, such as `openspec/changes/`.
 3. Copies the gitignored files listed in `.worktreeinclude` (default `.env`).
 4. Runs `mise run install`.
 5. Writes the marker `cubert-worktree-setup-done` in the worktree's git dir.
