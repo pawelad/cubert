@@ -1,5 +1,6 @@
 # Template-owned. The tools that the shared hk steps and tasks call, one per line.
 # `name>=version` sets a minimum, and `name@lts` adds a missing tool from that channel.
+# `name@2` keeps a tool on that major.
 # The required-tools hk step fails when mise.toml does not configure a tool, or
 # configures one below its minimum. hk needs a minimum: an older hk cannot load the
 # shared config.
@@ -8,7 +9,8 @@
 betterleaks
 dprint
 hk>=2.11.1
-jactionlint
+# jactionlint 3 has a new name and signer, which mise before 2026.12.13 rejects.
+jactionlint@2
 jq
 lychee
 [% if docker or typescript or openspec != 'none' %]

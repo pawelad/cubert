@@ -11,7 +11,7 @@ trap 'echo "setup: a step failed. Fix the error above, or rerun mise run setup a
 # A `tool>=version` request raises that release to its minimum: the cutoff can still
 # pick a broken release, such as fnox 1.48.0 on macOS 15.
 pin() {
-  local request tool version minimum resolved requests=()
+  local request tool version channel minimum resolved requests=()
   for request in "$@"; do
     minimum=""
     case "$request" in
@@ -23,8 +23,10 @@ pin() {
       "$request" | */*) ;;
       *) tool="${request%@*}" version="${request##*@}" ;;
     esac
-    case "$version" in
-      "" | latest | lts)
+    # A bare number is a major, such as jactionlint@2.
+    if [[ "$version" =~ ^[0-9]+$ ]]; then channel=true; else channel=false; fi
+    case "$channel:$version" in
+      true:* | false: | false:latest | false:lts)
         # The cutoff hides every release of a tool that is younger than its window.
         resolved="$(mise latest "$tool${version:+@$version}" || true)"
         if [ -z "$resolved" ] && [ -z "$minimum" ]; then

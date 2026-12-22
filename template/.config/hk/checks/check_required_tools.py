@@ -20,11 +20,12 @@ REQUIRED = Path(".config/mise/required-tools")
 CONFIG = Path("mise.toml")
 
 
-# `node@lts` adds the tool from a channel. A scoped npm name keeps its own `@`.
+# `node@lts` adds the tool from a channel, and `tool@2` from a major. A scoped npm name
+# keeps its own `@`.
 # `[bin=x,python=3.14]` holds mise tool options, which `mise use` writes inline.
 LINE = re.compile(
     r"(?P<name>.+?)(?:\[(?P<options>[^\]]+)\])?"
-    r"(?:@(?P<channel>[a-z]+))?(?:>=(?P<minimum>.+))?"
+    r"(?:@(?P<channel>[a-z]+|\d+))?(?:>=(?P<minimum>.+))?"
 )
 PYTHON = re.compile(r"(?:^|,)python=(?P<python>[0-9.]+)(?:,|$)")
 
@@ -67,18 +68,21 @@ def missing(required: str, config: str) -> list[str]:
 
 def unpinned(config: str, required: str = "") -> list[str]:
     """Return seeded requests, preserving inline options through mise's own writer."""
-    minimums = {name: minimum for name, minimum, _, _ in _requirements(required)}
+    requirements = _requirements(required)
+    minimums = {name: minimum for name, minimum, _, _ in requirements}
+    channel_of = {name: channel for name, _, channel, _ in requirements}
     found: list[str] = []
     for name, spec in tomllib.loads(config).get("tools", {}).items():
         specs = spec if isinstance(spec, list) else [spec]
         versions = [
             item.get("version") if isinstance(item, dict) else item for item in specs
         ]
-        if any(version in ("latest", "lts") for version in versions):
+        seeds = {"latest", "lts", channel_of.get(name)} - {None}
+        if any(version in seeds for version in versions):
             minimum = minimums.get(name)
             suffix = f">={minimum}" if minimum else ""
             found.extend(
-                f"{name}@{version}{suffix if version in ('latest', 'lts') else ''}"
+                f"{name}@{version}{suffix if version in seeds else ''}"
                 for version in versions
             )
     return found

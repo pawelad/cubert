@@ -49,6 +49,17 @@ def test_exact_seed_fails(tmp_path: Path) -> None:
     assert len(failures_in(tmp_path, files)) == 1
 
 
+@pytest.mark.parametrize(("seed", "failures"), [("2", 0), ("latest", 1), ("3", 1)])
+def test_seed_must_match_the_required_major(
+    tmp_path: Path, seed: str, failures: int
+) -> None:
+    files = {
+        "template/mise.toml.jinja": f'[tools]\nhk = "latest"\njq = "{seed}"\n',
+        "template/.config/mise/required-tools.jinja": "hk>=2.11.1\njq@2\n",
+    }
+    assert len(failures_in(tmp_path, files)) == failures
+
+
 def test_required_tools_read_every_feature_block() -> None:
     text = "# Comment\nhk\n[% if python %]\nruff\n[% endif %]\n"
     assert check_versions.required_tools(text) == {"hk", "ruff"}

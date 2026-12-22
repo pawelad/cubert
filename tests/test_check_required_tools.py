@@ -124,6 +124,22 @@ def test_channels_mode_prints_each_pinned_channel_tool(
     assert (status, capsys.readouterr().out) == (0, "node lts 24.11.0\n")
 
 
+def test_a_major_works_as_a_channel() -> None:
+    required = "jactionlint@2\njq\n"
+    pinned = '[tools]\njactionlint = "2.5.0"\njq = "1.8.2"\n'
+    assert check_required_tools.missing(required, pinned) == []
+    assert check_required_tools.channels(required, pinned) == [
+        ("jactionlint", "2", "2.5.0")
+    ]
+
+
+def test_a_seeded_major_is_unpinned_only_for_its_own_tool() -> None:
+    config = '[tools]\njactionlint = "2"\njq = "1"\n'
+    assert check_required_tools.unpinned(config, "jactionlint@2\njq\n") == [
+        "jactionlint@2"
+    ]
+
+
 def test_channel_is_not_part_of_the_tool_name() -> None:
     config = '[tools]\nnode = "24.11.0"\n'
     assert check_required_tools.missing("node@lts\n", config) == []
