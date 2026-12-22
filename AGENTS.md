@@ -74,9 +74,9 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - On "final review", ask which model reviews the work. Offer all options and skip. Put
   the other tool first. Antigravity lists Claude Code first. The options:
   - Antigravity with Gemini:
-    `agy --model gemini-4-carbon-high --settings='{"allowNonWorkspaceAccess":false}' -p="<prompt>"`.
+    `agy --model gemini-4-carbon-high --settings='<settings>' -p="<prompt>"`.
   - Antigravity with Opus:
-    `agy --model claude-opus-5-5-high --settings='{"allowNonWorkspaceAccess":false}' -p="<prompt>"`.
+    `agy --model claude-opus-5-5-high --settings='<settings>' -p="<prompt>"`.
   - Claude Code with Opus:
     `claude -p --model claude-opus-5-5 --effort high --permission-mode plan "<prompt>"`.
 - Set `<range>` to `<sha>..HEAD`, with `<sha>` from `git merge-base main HEAD`. On main,
@@ -87,10 +87,39 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
   file:line. Do not edit files."
 - Run the review in the background. It can outlast the shell timeout.
 - Do not pass `--mode plan` to agy. Headless plan mode denies every shell command.
-- The agy setting stops file reads outside the repository. It does not stop writes or
-  shell reads, such as `cat`.
-- agy exits 0 when it denies a tool, such as a read outside the repository. Treat "no
-  output produced" as a failed review.
+- For agy, add this to the prompt: "Use only git and file reads inside this repository.
+  Do not search the web, open URLs, stop background tasks or run commands outside the
+  sandbox: a denied tool ends the review." No agy permission rule covers web search or
+  background tasks.
+- Run agy from the repository root with these `<settings>`. Set `<root>` to
+  `git rev-parse --show-toplevel`. Set `<git>` to
+  `git rev-parse --path-format=absolute --git-common-dir`, which a worktree needs.
+
+  ```json
+  {
+    "allowNonWorkspaceAccess": false,
+    "permissions": {
+      "allow": ["read_file(<git>)", "read_file(<root>/.git)"],
+      "deny": [
+        "write_file(*)",
+        "write_file(<root>)",
+        "command(mise)",
+        "command(git add)",
+        "command(git commit)",
+        "command(git rebase)",
+        "command(git restore)"
+      ]
+    }
+  }
+  ```
+
+- The agy settings stop file writes in the repository and file reads outside it.
+  `write_file(*)` covers the write tool, and `write_file(<root>)` covers the shell. They
+  do not stop shell reads, such as `cat`, or other commands that the user's agy
+  allowlist lets run outside the sandbox.
+- agy exits 0 when a denied tool ends the review. Treat "no output produced" as a failed
+  review. Run it again with the output of `git diff <sha>` and each untracked file in
+  the prompt, and add "You need no tools."
 
 ### Commit
 
