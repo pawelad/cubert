@@ -11,6 +11,8 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - Tasks: `mise tasks`. Shared tasks: `.config/mise/tasks/`. Project tasks: `mise.toml`
   and `mise-tasks/`.
 - Git hooks: `hk.pkl`. A failing step states the fix.
+- cubert is the Copier template that this repo comes from. `_src_path` in
+  `.copier-answers.yml` gives its source.
 - Files in `.config/`, except `wt.toml`, belong to the cubert template. Change them in
   cubert, then run `mise run template:update`.
 - Mark each workaround for a cubert gap with a `cubert-gap:` comment that names the gap.
