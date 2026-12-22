@@ -20,7 +20,7 @@ if [ -z "${CI:-}" ]; then
   chained=false
   # Match the installer's delegation command; the delegated copy must stay current too.
   if [ -x "$hook" ] && [ -x "$hook.cubert" ] && cmp -s "$hook.cubert" .config/git/post-checkout; then
-    if grep -F "\"$hook.cubert\" \"\$@\"" "$hook" | grep -qE '^[[:space:]]*(exec[[:space:]]+)?"'; then
+    if grep -F "\"$hook.cubert\" \"\$@\"" "$hook" | grep -E '^[[:space:]]*(exec[[:space:]]+)?"' >/dev/null; then
       chained=true
     fi
   fi

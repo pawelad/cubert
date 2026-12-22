@@ -34,7 +34,7 @@ fi
 # Hidden tasks too: the group tasks run them.
 tasks="$(mise tasks ls --no-header --hidden | awk '{ print $1 }')"
 for skip in $CI_CHECK_SKIP; do
-  if ! grep -E '^(check|test):[^:]+$' <<<"$tasks" | grep -qxF -- "$skip"; then
+  if ! grep -E '^(check|test):[^:]+$' <<<"$tasks" | grep -xF -- "$skip" >/dev/null; then
     echo "ci:check: CI_CHECK_SKIP names $skip, which is not a check:<area> or test:<area> task" >&2
     exit 2
   fi

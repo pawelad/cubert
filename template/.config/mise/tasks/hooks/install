@@ -11,7 +11,7 @@ mkdir -p "$hooks_dir"
 # Only our header permits replacement; a project hook can call worktree:setup too.
 target="$hooks_dir/post-checkout"
 # shellcheck disable=SC2016
-if [ -e "$target" ] && ! head -n 2 "$target" | grep -qFx '# Template-owned. `mise run hooks:install` copies it to the git hooks dir.'; then
+if [ -e "$target" ] && ! head -n 2 "$target" | grep -Fx '# Template-owned. `mise run hooks:install` copies it to the git hooks dir.' >/dev/null; then
   if [ "${usage_replace:-false}" = "true" ]; then
     if [ -e "$target.bak" ]; then
       echo "hooks:install: $target.bak exists. Move or delete it, then run again." >&2

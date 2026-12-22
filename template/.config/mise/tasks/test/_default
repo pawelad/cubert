@@ -10,7 +10,7 @@ fi
 
 # Not `depends=["test:*"]`: mise fails that pattern when no task matches it. `test:*`
 # runs hidden tasks too, so they count.
-if ! mise tasks ls --no-header --hidden | awk '{ print $1 }' | grep -q '^test:'; then
+if ! mise tasks ls --no-header --hidden | awk '{ print $1 }' | grep '^test:' >/dev/null; then
   echo "test: no test:<area> tasks yet. Add one to mise.toml."
   exit 0
 fi
