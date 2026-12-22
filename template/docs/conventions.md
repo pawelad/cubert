@@ -87,11 +87,12 @@ What an update does to a missing or removed file:
   `mise settings set github.credential_command "gh auth token"` once per machine. mise
   ignores this setting in a project's config. `audit:actions`, `audit:actions-lock`,
   `audit:links` and gh-actions-lock in `setup` use the `gh` token too.
-- A new project's `mise.toml` seeds `latest` (`lts` for Node). The first
-  `mise run setup` pins each one to the newest release that `minimum_release_age`
-  allows, so cubert holds no tool versions except that Python line. To add a tool, add
-  `<tool> = "latest"` to `[tools]` and run `mise run setup`. `mise use --pin <tool>` can
-  pick an installed release that the cutoff hides, then fail to lock it.
+- A new project's `mise.toml` seeds `latest` (`lts` for Node, `2` for jactionlint). The
+  first `mise run setup` pins each one to the newest release that `minimum_release_age`
+  allows, so cubert holds no tool versions except that Python line and that major. To
+  add a tool, add `<tool> = "latest"` to `[tools]` and run `mise run setup`.
+  `mise use --pin <tool>` can pick an installed release that the cutoff hides, then fail
+  to lock it.
 - The `pins` check requires each request to match its version in `mise.lock`. A dotted
   prefix such as `node = "24.22"` fails when it locks `24.22.2`. A templated request,
   such as one that reads `.python-version`, fails too: the lock cannot verify it. Write
@@ -861,9 +862,9 @@ Notes:
 - `mise run upgrade` bumps the tools in `mise.toml` (`mise upgrade --bump --no-global`),
   then, with the Docker option, the Dockerfile `ARG <TOOL>_VERSION` defaults that copy
   them.
-- A tool that `.config/mise/required-tools` adds from a channel, such as `node@lts`,
-  stays on that channel. The task pins it to `mise latest node@lts`, not to the newest
-  major. A pin newer than the channel stays.
+- A tool that `.config/mise/required-tools` adds from a channel, such as `node@lts` or
+  `jactionlint@2`, stays on that channel. The task pins it to `mise latest node@lts`,
+  not to the newest major. A pin newer than the channel stays.
 - To keep a tool at its version, list it in `UPGRADE_EXCLUDE` under `[env]` in
   `mise.toml`, such as `UPGRADE_EXCLUDE = "caddy"` when it must match a server's
   release. Separate names with spaces. A name that no project mise config requests fails
@@ -915,10 +916,11 @@ hk cannot load the shared config, so setup raises the pin to the minimum and the
 names the tool when it is too old. Other pins above the minimum stay as they are. Setup
 adds a missing tool at its newest allowed release, or at the minimum when that is newer.
 A line such as `node@lts` adds a missing tool from that channel, as a new project seeds
-it, and `mise run upgrade` keeps it there. A selector such as `yamllint[python=3.14]`
-also repairs the tool's private runtime without changing its configured version. Other
-options, such as `github:github/gh-actions-lock[bin=gh-actions-lock]`, go into the entry
-that setup adds. `setup` preserves other inline tool options.
+it, and `mise run upgrade` keeps it there. A major works the same way, such as
+`jactionlint@2`. A selector such as `yamllint[python=3.14]` also repairs the tool's
+private runtime without changing its configured version. Other options, such as
+`github:github/gh-actions-lock[bin=gh-actions-lock]`, go into the entry that setup adds.
+`setup` preserves other inline tool options.
 
 Run Copier only through this task. Copier commits in temporary repos, and global hk
 hooks there drop `mise.lock` from the update. The task runs Copier with `HK=0`.
