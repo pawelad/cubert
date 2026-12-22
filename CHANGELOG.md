@@ -4,6 +4,59 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.7.0] - 2026-12-22
+
+### Features
+
+#### Tasks
+
+- Write Proton Pass secrets with mise run secrets:set
+  ([cd3def7](https://github.com/pawelad/cubert/commit/cd3def759d6507e4842449c307dfe74577c3a347))
+
+#### Ansible
+
+- Run playbooks with Proton Pass secrets through fnox
+  ([e9020af](https://github.com/pawelad/cubert/commit/e9020af791c67e2bbe3cbfb26e81484317a25c70))
+
+#### Agent rules
+
+- Name secrets:set in the credential rule and allow one approval per batch
+  ([453bd40](https://github.com/pawelad/cubert/commit/453bd40230414051be228a91dcb881adfb8fc1df))
+- Keep agy reviews from reading files outside the repository
+  ([e3c89c1](https://github.com/pawelad/cubert/commit/e3c89c14898f81ea5c13da19dc8723221c2812d7))
+- Say what cubert is in each project's AGENTS.md
+  ([26962bd](https://github.com/pawelad/cubert/commit/26962bdfe7c90fbb8e292864d3d06d918e099089))
+
+### Bug Fixes
+
+#### Checks
+
+- Stop ansible-lint printing a cryptography DSA warning on a clean run
+  ([c4921b0](https://github.com/pawelad/cubert/commit/c4921b05d75b5835973955716e892ce2ea8b3d88))
+
+#### CI
+
+- Stop project Dependabot bumping template-owned workflows and actions
+  ([82f71ca](https://github.com/pawelad/cubert/commit/82f71ca92d0eb72e476d3d967f5d7134085f1af2))
+- Write a throwaway vault password only when ansible.cfg reads one
+  ([44c3291](https://github.com/pawelad/cubert/commit/44c32919f6d1547e11ca73d08c430ae8ee696bf5))
+
+#### Tasks
+
+- Make mise run setup relock a stale actions.lock after a template update
+  ([7ce7912](https://github.com/pawelad/cubert/commit/7ce79128d2cb981b9efc7502ed8f0078a4ccfe98))
+- Make opentofu:lock work on a configuration with module calls
+  ([9008b54](https://github.com/pawelad/cubert/commit/9008b54ca0a8dd37eb294aa2e1effce20cf6b146))
+- Keep checks passing with shellcheck 0.12
+  ([2b2732a](https://github.com/pawelad/cubert/commit/2b2732aa8a91ba96950e330d9510bf397b8ef62e))
+- Make mise run setup work after the jactionlint rename
+  ([a462878](https://github.com/pawelad/cubert/commit/a462878eb1e24c87b859d95b2096ce1547010adb))
+
+#### Agent rules
+
+- Stop denied tools ending headless agy reviews
+  ([2b7e3ba](https://github.com/pawelad/cubert/commit/2b7e3ba50a69faa730a9357d7ec8170ebcf4d4ac))
+
 ## [0.6.1] - 2026-12-01
 
 ### Bug Fixes
