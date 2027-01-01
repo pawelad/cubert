@@ -685,22 +685,27 @@ Three hk steps cover what the formatters and linters miss:
   rules skip it too, and their fixers leave it as written. Use it for a value that an
   external API defines, such as a color name in British English.
 - `betterleaks` scans for tokens, passwords and keys. A false positive gets a
-  `betterleaks:allow` comment on the line, or a fingerprint in `.betterleaksignore`. A
-  fingerprint holds the line number, so an edit above the line brings the finding back.
-  For a whole path or a pattern, add an allowlist to a root `.betterleaks.toml`. hk
-  passes it with `--config`. Fake test passwords trip the generic rules, so an allowlist
-  can skip only those rules in test paths. Specific rules, such as private keys, still
-  scan them:
+  `betterleaks:allow` comment on the line, or the SHA-256 digest of the exact secret in
+  a root `.betterleaksignore`, which skips that value in every file. For a whole path or
+  a pattern, add a filter to a root `.betterleaks.toml`. A filter skips each finding for
+  which it is true. Fake test passwords trip the generic rules, so a filter can skip
+  only those rules in test paths. Specific rules, such as private keys, still scan them.
+  Put `filter` above the first table:
 
   ```toml
+  # Fake credentials in tests.
+  filter = '''
+  finding.rule_id in ["generic-api-key", "generic-credential-uri", "generic-password"]
+  && matchesAny(attributes["path"], [`(^|/)tests/`, `\.test\.tsx?$`])
+  '''
+
   [extend]
   useDefault = true
-
-  [[allowlists]]
-  description = "Fake credentials in tests"
-  targetRules = ["generic-api-key", "generic-credential-uri", "generic-password"]
-  paths = ['''(^|/)tests/''', '''\.test\.tsx?$''']
   ```
+
+- betterleaks 2 rejects the `[[allowlists]]` of version 1 and ignores its fingerprints.
+  Rewrite each allowlist as a filter, and each fingerprint as a digest. Do not pass `-v`
+  to it: version 2 then sends each found credential to its provider.
 - `lychee` runs with `--offline`, so it checks relative links in Markdown only. A
   project excludes paths or URLs in a root `lychee.toml`, which layers on
   `.config/lychee.toml`.

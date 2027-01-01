@@ -2,7 +2,7 @@
 # into template/. A task with logic goes in mise-tasks/ as a file task.
 
 [tools]
-betterleaks = "1.9.0"
+betterleaks = "2.0.3"
 dprint = "0.64.3"
 hk = "2.11.1"
 jactionlint = "2.5.0"

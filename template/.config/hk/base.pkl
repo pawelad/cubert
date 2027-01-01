@@ -50,14 +50,17 @@ steps {
       ["SHELLCHECK_OPTS"] = "--exclude=SC1090 --exclude=SC2046 --exclude=SC2086 --exclude=SC2129"
     }
   }
-  // Finds private keys, tokens and passwords. betterleaks auto-loads a repository config
-  // only with an unsafe flag, so a root `.betterleaks.toml` loads through `--config`.
-  // `--log-level warn` drops the clean-run info lines. `--verbose` prints the findings.
+  // Finds private keys, tokens and passwords. betterleaks loads no repository config or
+  // ignore file by itself, so the step passes each one that exists at the root.
+  // `--log-level warn` drops the line that it logs for each path. Never add `-v`: since
+  // version 2 it sends each found credential to its provider.
   ["betterleaks"] = (Builtins.betterleaks) {
     check = """
       config=''
       if [ -f .betterleaks.toml ]; then config='--config .betterleaks.toml'; fi
-      betterleaks dir --redact --verbose --no-banner --no-color --log-level warn $config {{files}}
+      ignore=''
+      if [ -f .betterleaksignore ]; then ignore='--ignore-file .betterleaksignore'; fi
+      betterleaks fs --redact --no-banner --no-color --log-level warn $config $ignore -- {{files}}
       """
   }
   // Offline coverage only: `mise run audit` checks that GitHub would run each locked
