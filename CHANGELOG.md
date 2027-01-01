@@ -4,6 +4,41 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.10.0] - 2027-01-01
+
+### Breaking Changes
+
+#### Tasks
+
+- Fail test:typescript when a named test file would not run
+  ([c9c8c64](https://github.com/pawelad/cubert/commit/c9c8c64564b23b3c72d40f03fe5e6b16600f5e7d))
+
+#### Template
+
+- Offer age only with OpenTofu, because Ansible never reads it
+  ([eaaa650](https://github.com/pawelad/cubert/commit/eaaa65027dc426776e18292e3f685ff719f3548f))
+
+### Features
+
+#### Agent rules
+
+- Review with mise run review:agy, which fails on an empty review
+  ([068e840](https://github.com/pawelad/cubert/commit/068e8409c5880d9bf72f8e28de20f2d21e9e05c7))
+
+### Bug Fixes
+
+#### Tasks
+
+- Check the fnox.toml edit before secrets:set writes to Proton Pass
+  ([9dabf25](https://github.com/pawelad/cubert/commit/9dabf2522e6f424bb1917db23e8bb9bb72112402))
+
+#### Template
+
+- Start a new project on the hk release that its config needs
+  ([b1e392b](https://github.com/pawelad/cubert/commit/b1e392b9f809cc89ce568059b3de587f26abb059))
+- Ask an Ansible-only project where its secrets live
+  ([87769aa](https://github.com/pawelad/cubert/commit/87769aa644ecb4f1c65216fb6da65bc3df5427da))
+
 ## [0.9.0] - 2027-01-01
 
 ### Features
