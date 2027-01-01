@@ -43,9 +43,9 @@ older local mise stops.
 
 To add a tool, add `<tool> = "latest"` to `[tools]` in `mise.toml` and run
 `mise run setup`, which pins it. `mise use --pin <tool>` can pick an installed release
-that the 7-day cutoff hides, then fail to lock it.
+that `minimum_release_age` (7 days) hides, then fail to lock it.
 
-### Where a tool goes
+### Where a Python tool goes
 
 | Tool                                                                      | Goes in                                  |
 | ------------------------------------------------------------------------- | ---------------------------------------- |
@@ -242,7 +242,8 @@ the TOML task sets wins, and the rest come from the file. Give an override its o
 `install` this way, or `setup` if the project needs more steps.
 
 A file task does not override a shared task: mise runs the one in `.config/mise/tasks/`.
-The `task-names` hk step fails on such a clash.
+The `task-names` hk step fails on that clash, and on two files in one directory that
+share a name, such as `deploy.sh` and `deploy.py`.
 
 mise runs only one `postinstall` hook, and the hook in `.config/mise/config.toml` wins.
 Put project install steps in the `install` task.
@@ -346,8 +347,8 @@ because a second `[post-start]` header is a TOML error.
 checks only formatting. Keep a project hook if validation must also run before commits
 or pushes. `check:opentofu` needs no credentials: it uses `init -backend=false` in its
 own data directory, and leaves the real `.terraform` alone. `OPENTOFU_VALIDATE_DATA_DIR`
-names that directory (`.terraform-validate`). A project test that reuses its providers
-sets `TF_DATA_DIR` from that variable.
+names that directory, `.terraform-validate` in `<opentofu_dir>`. A project test that
+reuses its providers sets `TF_DATA_DIR` from that variable.
 
 **Provider locks.** `check:opentofu` never changes `.terraform.lock.hcl`, and fails when
 it lacks a provider. `mise run opentofu:lock` adds the hashes for macOS and Linux, with
@@ -553,9 +554,9 @@ The `changelog` option adds git-cliff, `cliff.toml`, `CHANGELOG.md`, `release` a
 
 `release X.Y.Z` runs from a clean `main` that matches `origin/main`. It needs `gh` with
 a login and a passing CI run on that commit. It asks before it pushes. `--no-push` skips
-the CI and push steps, and keeps the commit and tag local. The seeded `ci.yml` skips a
-push that changes only `CHANGELOG.md`, such as the release commit: its parent already
-passed CI.
+the login, the CI check, the push and the GitHub Release, and keeps the commit and tag
+local. The seeded `ci.yml` skips a push that changes only `CHANGELOG.md`, such as the
+release commit: its parent already passed CI.
 
 A project adds release steps with two optional tasks in `mise.toml`. Each task declares
 its argument, and reads it from the matching `usage_` variable:
@@ -701,8 +702,10 @@ fix.
 ### Skipping paths
 
 The prose rules, `typos`, `lychee`, `no-dividers` and `dprint` skip the paths that
-`.config/hk/frozen.pkl` lists: archived OpenSpec changes, `openspec/schemas/`, and each
-`fixtures`, `testdata`, `__snapshots__`, `generated` and `vendor` directory.
+`.config/hk/frozen.pkl` lists:
+
+- archived OpenSpec changes and `openspec/schemas/`
+- each `fixtures`, `testdata`, `__snapshots__`, `generated` and `vendor` directory
 
 To skip more paths in all of those steps, list them in a root `hk-frozen.pkl`:
 
@@ -711,8 +714,9 @@ paths = List("docs/legacy/**", "tests/recorded/**")
 ```
 
 hk picks up a new or edited file without a change to `hk.pkl`. `mise run format` keeps
-the files as written, and lychee skips them in `mise run audit` too. An editor that runs
-dprint directly reads only `dprint.json`, so add the paths there as well.
+the files as written, and lychee skips them in `mise run audit` too. A direct
+`dprint fmt`, such as an editor's, skips the shared paths but does not read
+`hk-frozen.pkl`. Add your paths to `dprint.json` as well.
 
 To skip a path in one step, extend that step's `exclude`, as
 [Changing the steps](#changing-the-steps) shows. To skip paths in only some of those
@@ -818,12 +822,12 @@ how many CI minutes a project spends, so each project sets its own.
 `mise run ci:check` runs `install`, `check`, then `test`, in CI and locally. Settings in
 `mise.toml` change what it runs:
 
-| When                                                                    | Set                                                                   |
-| ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Other jobs run some `check:<area>` or `test:<area>` tasks               | `CI_CHECK_SKIP = "check:visualizer test:e2e"` under `[env]`           |
-| Other jobs install the app dependencies                                 | `[tasks."ci:check"] env = { CI_CHECK_SKIP_INSTALL = "1" }`            |
-| A step in the `check` hook then lacks those dependencies, such as `tsc` | Add `HK_SKIP_STEPS = "tsc"` to that `env`. Separate names with commas |
-| The project replaces the job                                            | `[tasks."ci:check"] run = "mise run check:repo"`                      |
+| When                                                                    | Set                                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Other jobs run some `check:<area>` or `test:<area>` tasks               | `CI_CHECK_SKIP = "check:visualizer test:e2e"` under `[env]`         |
+| Other jobs install the app dependencies                                 | `[tasks."ci:check"] env = { CI_CHECK_SKIP_INSTALL = "1" }`          |
+| A step in the `check` hook then lacks those dependencies, such as `tsc` | `env = { CI_CHECK_SKIP_INSTALL = "1", HK_SKIP_STEPS = "tsc,mypy" }` |
+| The project replaces the job                                            | `[tasks."ci:check"] run = "mise run check:repo"`                    |
 
 - Set `HK_SKIP_STEPS` on the task, not in `[env]`, so the git hooks keep those steps. A
   linter that a `check:<area>` task runs needs no entry, because it stays out of the
@@ -868,11 +872,15 @@ a dependency change.
 
 | Files                       | Formatter                                          |
 | --------------------------- | -------------------------------------------------- |
-| Markdown, TOML, JSON, YAML  | dprint. yamllint requires double-quoted strings    |
+| Markdown, TOML, JSON, YAML  | dprint. In YAML, yamllint requires double quotes   |
 | JavaScript, TypeScript, CSS | Biome, with the `typescript` option. It also lints |
 | Python                      | ruff, with the `python` option. It also lints      |
+| Dockerfile                  | dprint, with the `docker` option                   |
 | Shell                       | shfmt                                              |
 | OpenTofu                    | `tofu fmt`, with the `opentofu` option             |
+
+The hk builtins check trailing whitespace, final newlines and line endings in every
+file.
 
 `mise run format` runs the fixers. It skips each step with no `fix` command, such as
 `tsc` and `shellcheck`, which `mise run check` still runs. hk runs `tsc` once per
@@ -967,12 +975,12 @@ pin to each `.python-version`. Update other copies by hand, such as `requires-py
 
 Most tools move to their newest release. These do not:
 
-| Tool                                                                           | Stays                                                                   |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| One in `UPGRADE_EXCLUDE`                                                       | At its version                                                          |
-| One in `UPGRADE_KEEP_LINE`, such as `node@24`                                  | On that line, and takes its patches                                     |
-| One that a Dockerfile `ARG` or a `.python-version` copies                      | On its current line, so the image and the application take only patches |
-| One that `.config/mise/required-tools` adds from a channel, such as `node@lts` | On that channel. A pin newer than the channel stays                     |
+| Tool                                                                              | Stays                                                                   |
+| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| One in `UPGRADE_EXCLUDE`                                                          | At its version                                                          |
+| One in `UPGRADE_KEEP_LINE`, such as `node@24`                                     | On that line, and takes its patches                                     |
+| One that a Dockerfile `ARG` or a `.python-version` copies, and neither list names | On its current line, so the image and the application take only patches |
+| One that `.config/mise/required-tools` adds from a channel, such as `node@lts`    | On that channel. A pin newer than the channel stays                     |
 
 Set both lists under `[env]` in `mise.toml`, with spaces between the names:
 

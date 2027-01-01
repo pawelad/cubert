@@ -108,6 +108,11 @@ The e2e tasks are not `test:*` tasks, so `mise run test` stays fast. CI runs `ch
 weekly run and a manual run (`gh workflow run CI`) render all 192 combinations instead.
 The weekly run also repeats `audit`, so it catches new advisories and tool releases.
 
+Every e2e task runs on the mise that `min_version` names, as CI does. When the local
+mise is newer, it runs the pinned one from `~/.cache/cubert`. E2E output paths become
+absolute. A mise ceiling keeps parent project tasks out, including when `--out` points
+inside cubert.
+
 ### Render tests
 
 `e2e:render` reads the working tree, including uncommitted changes. The full matrix is
@@ -161,11 +166,6 @@ When a render fails for an outside reason:
   no cloud login. Both layouts run `ci:check` and `audit:deps`. The backend layout must
   run its existing test suite. These fixtures do not replace a migration rehearsal with
   the real project's jobs.
-
-Every e2e task runs on the mise that `min_version` names, as CI does. When the local
-mise is newer, it runs the pinned one from `~/.cache/cubert`. E2E output paths become
-absolute. A mise ceiling keeps parent project tasks out, including when `--out` points
-inside cubert.
 
 ### Tests that read the template
 

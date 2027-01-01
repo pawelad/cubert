@@ -67,8 +67,8 @@ Copy from GitHub, not from a local clone. Copier records the source in
    ```
 
    - Each project file must build on its shared file: `hk.pkl` amends
-     `.config/hk/cubert.pkl`, `dprint.json` extends `.config/dprint.json`, and
-     `.yamllint` extends `.config/yamllint.yaml`.
+     `.config/hk/cubert.pkl`, `dprint.json` extends `.config/dprint.json`, `.yamllint`
+     extends `.config/yamllint.yaml`, and `biome.json` extends `.config/biome.json`.
    - Leave the tool list in `mise.toml` alone: `mise run setup` adds the tools that
      cubert needs and raises an hk pin that is too old.
    - The `python` option expects `pyproject.toml` at the root. A monorepo with Python in
@@ -115,7 +115,8 @@ Copy from GitHub, not from a local clone. Copier records the source in
      skips that commit, so it must hold no other change.
    - Third commit: add the hash of the second one to `.git-blame-ignore-revs`.
 
-   Before you commit the reformat, review it:
+   Review the reformat before the second commit. Put each fix that you make by hand in
+   the first commit, then reformat again:
    - dprint trims a trailing space inside a Markdown code span, so `` `] ` `` becomes
      `` `]` ``. Find each changed span with
      ``git diff --word-diff -- '*.md' | grep '`'``. Write such a value in a code block
