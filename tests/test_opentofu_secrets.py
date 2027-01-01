@@ -76,7 +76,7 @@ def test_tools_match_the_provider(project: tuple[str, Path]) -> None:
     assert ("github:protonpass/pass-cli" in tools) == (provider == "proton-pass")
     if provider != "none":
         # Setup raises the seed to the minimum, because 1.48.0 crashes on macOS 15.
-        assert tools["fnox"] == "latest"
+        assert tools["fnox"] == "1.59.0"
 
 
 def test_agent_and_spec_rules_match_the_provider(project: tuple[str, Path]) -> None:
