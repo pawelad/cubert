@@ -51,7 +51,9 @@ check_project() {
 
   echo "e2e:projects[$name]: update to the working tree"
   mise run template:update --vcs-ref "$base" >"$log" 2>&1 || fail "template:update stopped"
-  if grep -qF 'remove each workaround' "$log"; then fail "a cubert-gap: marker remains"; fi
+  # A marker fails the project, but only at the end, so the steps below still run.
+  local gaps
+  gaps="$(sed -n '/remove each workaround/,/^template:update:/p' "$log" | grep '^  ' || true)"
 
   echo "e2e:projects[$name]: setup, format and ci:check"
   CI=1 mise run setup >>"$log" 2>&1 || fail "setup failed"
@@ -66,6 +68,10 @@ check_project() {
     | sed -E 's/^[[:space:]]*\["([^"]+)"\].*/\1/' | paste -sd '|' - || true)"
   if [ -n "$own" ]; then ignore="^  ($own) – "; fi
   expect_quiet_steps "$out/$name.check.log" "$ignore" || fail "a shared step printed output"
+  if [ -n "$gaps" ]; then
+    printf '%s\n' "$gaps" >&2
+    fail "every step passed, but these cubert-gap: markers remain"
+  fi
   echo "e2e:projects[$name]: pass (clone: $dest)"
 }
 
