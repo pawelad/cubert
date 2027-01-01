@@ -292,11 +292,13 @@ Internal names such as `apps/-x` are accepted. Copier rejects other names before
 rendering, because task file arguments split on spaces. `typescript:install` and
 `test:typescript` loop over them and skip a directory without `package.json`. Dependabot
 gets the same list. `test:typescript` runs the `test` script of a `package.json` that
-has one, such as Jest or Vitest. Otherwise it runs `bun test`, which passes when it
-finds no tests. Given file paths, it runs only the directories that hold them. Redundant
-`/` separators and `.` components are normalized in selected file paths. A selection
-outside every configured package fails with a message. A test file that imports
-`bun:test` needs `bun add --dev @types/bun` for `tsc`.
+has one, such as Jest or Vitest. Otherwise it runs `bun test`, which passes when a full
+run finds no tests. Given file paths, it runs only the packages that hold them. A
+package directory runs the whole package. Redundant `/` separators and `.` components
+are normalized in selected file paths. Write each path literally, also one such as
+`app/(protected)/a.test.tsx`. A path that does not exist, or is not inside a configured
+package, fails before a test runs. A test file that imports `bun:test` needs
+`bun add --dev @types/bun` for `tsc`.
 
 The `changelog` option adds git-cliff, `cliff.toml`, `CHANGELOG.md`, `release` and
 `release:preview`. `release X.Y.Z` runs from a clean `main` that matches `origin/main`.

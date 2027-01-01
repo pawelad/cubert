@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -106,13 +107,14 @@ def test_selected_file_runs_in_its_package(
         else f"{normalized}/example.test.ts"
     )
     env.update(PATH=f"{tools}{os.pathsep}{env['PATH']}", BUN_CALLS=str(calls))
+    (package / "example.test.ts").touch()
 
     result = run_task(project, env, f"./{relative}")
 
     assert result.returncode == 0, result.stderr
     called_directory, command = calls.read_text().splitlines()
     assert Path(called_directory).resolve() == package.resolve()
-    prefix = "run test" if script else "test --pass-with-no-tests"
+    prefix = "run test" if script else "test"
     assert command == f"{prefix} ./example.test.ts"
 
     # File selections can use redundant separators and dot components too.
@@ -126,39 +128,120 @@ def test_selected_file_runs_in_its_package(
     # A root package owns every relative file, so use the subdirectory cases here.
     if directory not in {".", "./"}:
         calls.unlink()
-        result = run_task(project, env, "unconfigured/example.test.ts")
+        (project / "unconfigured").mkdir()
+        (project / "unconfigured/example.test.ts").touch()
+        result = run_task(project, env, relative, "unconfigured/example.test.ts")
         assert result.returncode == 1
-        assert "no selected files belong to a configured package" in result.stderr
+        assert "unconfigured/example.test.ts is not inside a configured package" in (
+            result.stderr
+        )
         assert not calls.exists()
 
 
-def test_selected_files_with_shell_characters_run_in_their_package(
-    tmp_path: Path,
-) -> None:
+PROTECTED = "apps/web/app/(protected)/[id]/a.test.ts"
+PLAIN = "apps/web/my [x].test.ts"
+
+
+@pytest.fixture(scope="module")
+def rendered(tmp_path_factory: pytest.TempPathFactory) -> Path:
     project = render_template(
-        tmp_path,
+        tmp_path_factory.mktemp("render"),
         typescript="true",
         typescript_dirs=json.dumps(["apps/web"]),
         openspec="none",
     )
-    (project / "apps/web").mkdir(parents=True)
-    (project / "apps/web/package.json").write_text("{}")
+    for name in [PROTECTED, PLAIN]:
+        (project / name).parent.mkdir(parents=True, exist_ok=True)
+        (project / name).touch()
+    return project
+
+
+def bun_args(
+    project: Path, tmp_path: Path, script: str | None, *files: str
+) -> tuple[subprocess.CompletedProcess[str], list[str]]:
+    """Run the task on the files with a stub bun, and return the args that bun got."""
+    data = {"scripts": {"test": script}} if script else {}
+    (project / "apps/web/package.json").write_text(json.dumps(data))
     tools = tmp_path / "bin"
     tools.mkdir()
     (tools / "bun").write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$BUN_CALLS"\n')
     (tools / "bun").chmod(0o755)
     calls = tmp_path / "bun-calls"
+    calls.touch()
     env = project_env()
     env.update(PATH=f"{tools}{os.pathsep}{env['PATH']}", BUN_CALLS=str(calls))
+    return run_task(project, env, *files), calls.read_text().splitlines()
 
-    result = run_task(
-        project, env, "apps/web/app/(protected)/a.test.ts", "apps/web/my [x].test.ts"
+
+@pytest.mark.parametrize(
+    ("script", "prefix"),
+    [
+        (None, ["test"]),
+        ("vitest run --config jest.config.js", ["run", "test"]),
+        ("jest --maxWorkers=50%", ["run", "test", "--runTestsByPath"]),
+        ("TZ=UTC node_modules/.bin/jest", ["run", "test", "--runTestsByPath"]),
+    ],
+)
+def test_each_runner_gets_literal_paths(
+    tmp_path: Path, rendered: Path, script: str | None, prefix: list[str]
+) -> None:
+    result, args = bun_args(rendered, tmp_path, script, PROTECTED, PLAIN)
+
+    assert result.returncode == 0, result.stderr
+    assert args == [*prefix, "./app/(protected)/[id]/a.test.ts", "./my [x].test.ts"]
+
+
+def test_jest_gets_escaped_patterns_when_a_path_is_a_directory(
+    tmp_path: Path, rendered: Path
+) -> None:
+    result, args = bun_args(
+        rendered, tmp_path, "jest", "apps/web/app/(protected)/", PLAIN
     )
 
     assert result.returncode == 0, result.stderr
-    assert calls.read_text().splitlines() == [
+    package = re.escape(str((rendered / "apps/web").resolve())).replace(r"\-", "-")
+    assert args == [
+        "run",
         "test",
-        "--pass-with-no-tests",
-        "./app/(protected)/a.test.ts",
-        "./my [x].test.ts",
+        rf"^{package}/app/\(protected\)(/|$)",
+        rf"^{package}/my \[x\]\.test\.ts(/|$)",
     ]
+
+
+@pytest.mark.parametrize("files", [[], ["apps/web"], ["apps/web/", PLAIN]])
+@pytest.mark.parametrize(
+    ("script", "expected"),
+    [("jest", ["run", "test"]), (None, ["test", "--pass-with-no-tests"])],
+)
+def test_a_package_directory_runs_the_whole_package(
+    tmp_path: Path,
+    rendered: Path,
+    script: str | None,
+    expected: list[str],
+    files: list[str],
+) -> None:
+    result, args = bun_args(rendered, tmp_path, script, *files)
+
+    assert result.returncode == 0, result.stderr
+    assert args == expected
+
+
+def test_a_path_that_leaves_its_package_fails(tmp_path: Path, rendered: Path) -> None:
+    result, args = bun_args(rendered, tmp_path, None, "apps/web/../../mise.toml")
+
+    assert result.returncode == 1
+    assert "is not inside a configured package" in result.stderr
+    assert args == []
+
+
+@pytest.mark.parametrize("script", [None, "vitest run", "jest"])
+def test_a_missing_file_fails_before_any_runner_starts(
+    tmp_path: Path, rendered: Path, script: str | None
+) -> None:
+    result, args = bun_args(
+        rendered, tmp_path, script, PROTECTED, "apps/web/missing.test.ts"
+    )
+
+    assert result.returncode == 1
+    assert "no such file: apps/web/missing.test.ts" in result.stderr
+    assert args == []

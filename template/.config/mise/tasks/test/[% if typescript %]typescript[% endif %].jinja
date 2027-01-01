@@ -25,38 +25,73 @@ normalize_path() {
   printf '%s\n' "${result:-.}"
 }
 
-selected=0
+# Runners skip a path that matches nothing and still pass, so check each file first.
+for file in "${files[@]+"${files[@]}"}"; do
+  file="$(normalize_path "$file")"
+  if [ ! -e "$file" ]; then
+    echo "test:typescript: no such file: $file. Write the literal path from the repository root, without escapes." >&2
+    exit 1
+  fi
+  owned=false
+  for dir in "${dirs[@]}"; do
+    dir="$(normalize_path "$dir")"
+    [ -f "$dir/package.json" ] || continue
+    case "$file" in
+      /* | .. | ../* | */.. | */../*) ;;
+      "$dir" | "$dir"/*) owned=true ;;
+      *) if [ "$dir" = "." ]; then owned=true; fi ;;
+    esac
+  done
+  if [ "$owned" = false ]; then
+    echo "test:typescript: $file is not inside a configured package: ${dirs[*]}. Write its path from the repository root, without '..'." >&2
+    exit 1
+  fi
+done
+
 for dir in "${dirs[@]}"; do
   # Equivalent relative spellings must select the same package and test files.
   dir="$(normalize_path "$dir")"
   [ -f "$dir/package.json" ] || continue
   # bun test takes paths relative to its own directory, so keep the files of this one.
-  args=()
+  args=() has_dir=false whole=false
   for file in "${files[@]+"${files[@]}"}"; do
     file="$(normalize_path "$file")"
     # Jinja reads a double bracket as a variable tag, so match with case.
-    if [ "$dir" = "." ]; then
-      args+=("./$file")
-    else
-      case "$file" in
-        "$dir"/*) args+=("./${file#"$dir"/}") ;;
-      esac
-    fi
+    case "$file" in
+      "$dir") whole=true ;;
+      "$dir"/*) args+=("./${file#"$dir"/}") ;;
+      *)
+        if [ "$dir" != "." ]; then continue; fi
+        args+=("./$file")
+        ;;
+    esac
+    if [ -d "$file" ]; then has_dir=true; fi
   done
-  # With files given, a directory that holds none of them has nothing to run.
-  if [ "${#files[@]}" -gt 0 ] && [ "${#args[@]}" -eq 0 ]; then
+  if [ "$whole" = true ]; then
+    args=()
+  elif [ "${#files[@]}" -gt 0 ] && [ "${#args[@]}" -eq 0 ]; then
+    # With files given, a directory that holds none of them has nothing to run.
     continue
   fi
-  selected=$((selected + ${#args[@]}))
+  # Jest reads a path as a regex, where `(protected)` is a group that matches no file.
+  # Its literal mode takes no directories, so a run with one escapes each path instead.
+  # Jest matches absolute paths, where an open `./app` also finds `/apps/`.
+  if [ "${#args[@]}" -gt 0 ] && jq -e '.scripts.test // "" | test("(^|[^A-Za-z0-9_-])jest([^A-Za-z0-9_.-]|$)")' "$dir/package.json" >/dev/null; then
+    if [ "$has_dir" = false ]; then
+      args=(--runTestsByPath "${args[@]}")
+    else
+      package="$(cd -- "$dir" && pwd -P)"
+      for i in "${!args[@]}"; do
+        args[i]="^$(printf '%s\n' "$package/${args[i]#./}" | sed 's/[][(){}.+*?^$|\\]/\\&/g')(/|\$)"
+      done
+    fi
+  fi
   # A package that tests with Jest or Vitest names its runner in its test script.
   if jq -e '.scripts.test' "$dir/package.json" >/dev/null; then
     (cd -- "$dir" && bun run test "${args[@]+"${args[@]}"}")
+  elif [ "${#args[@]}" -gt 0 ]; then
+    (cd -- "$dir" && bun test "${args[@]}")
   else
-    (cd -- "$dir" && bun test --pass-with-no-tests "${args[@]+"${args[@]}"}")
+    (cd -- "$dir" && bun test --pass-with-no-tests)
   fi
 done
-
-if [ "${#files[@]}" -gt 0 ] && [ "$selected" -eq 0 ]; then
-  echo "test:typescript: no selected files belong to a configured package: ${files[*]}" >&2
-  exit 1
-fi
