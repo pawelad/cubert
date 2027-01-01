@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.9.0] - 2027-01-01
+
+### Features
+
+#### Checks
+
+- Keep .python-version equal to the python pin in mise.toml
+  ([a9876bc](https://github.com/pawelad/cubert/commit/a9876bc8d0af11bf4b89e84c410e5ec00085478e))
+
 ## [0.8.0] - 2027-01-01
 
 ### Breaking Changes
