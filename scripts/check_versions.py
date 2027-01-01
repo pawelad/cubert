@@ -88,8 +88,8 @@ def tool_failures(root: Path) -> list[str]:
     # The shared config imports one hk release. As `latest`, one badly signed hk release
     # would stop the setup of every new project.
     lines["hk"] = tomllib.loads((root / "mise.toml").read_text())["tools"]["hk"]
-    # mise rejects fnox 1.60.0, which is signed from main and not from its tag. Seed
-    # `latest` again when min_version names a mise release with jdx/mise#18152.
+    # mise rejects fnox 1.60.0, which is signed from main and not from its tag.
+    # TODO: Seed `latest` when min_version has https://github.com/jdx/mise/pull/18152
     lines["fnox"] = "1.59.0"
     for name, version in seeded.items():
         wanted = lines.get(name, "latest")
