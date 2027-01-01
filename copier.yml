@@ -173,6 +173,28 @@ opentofu_state_bucket:
     Use 6 to 55 lowercase letters, numbers and hyphens, with no hyphen at either end.
     [% endif %]
 
+ansible:
+  type: "bool"
+  help: "Ansible playbooks (ansible-lint, syntax check)?"
+  default: false
+
+# .gitignore writes the path as given, and git never matches `./x` or `x//y`.
+ansible_dir:
+  type: "str"
+  help: "Ansible directory"
+  default: "ansible"
+  when: "[[ ansible ]]"
+  validator: |
+    [% if ansible_dir | regex_search('[^A-Za-z0-9._/-]')
+          or not ansible_dir | regex_search(
+            '^(?![-])(?!(.*/)?[.][.]?(/|$))'
+            ~ '[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$') %]
+    Use a relative project path, such as infra/ansible, with ASCII letters, numbers,
+    periods, underscores, hyphens and slashes. No ./, .., trailing or double slash, or
+    leading hyphen.
+    [% endif %]
+
+# After both tools: a `when` cannot read a question that comes later.
 secrets_provider:
   type: "str"
   help: "Where the operator credentials for OpenTofu and Ansible live"
@@ -197,27 +219,6 @@ secrets_age_recipient:
   validator: |
     [% if not secrets_age_recipient | regex_search('^age1[02-9ac-hj-np-z]{58}$') %]
     Enter an age public key, which starts with age1.
-    [% endif %]
-
-ansible:
-  type: "bool"
-  help: "Ansible playbooks (ansible-lint, syntax check)?"
-  default: false
-
-# .gitignore writes the path as given, and git never matches `./x` or `x//y`.
-ansible_dir:
-  type: "str"
-  help: "Ansible directory"
-  default: "ansible"
-  when: "[[ ansible ]]"
-  validator: |
-    [% if ansible_dir | regex_search('[^A-Za-z0-9._/-]')
-          or not ansible_dir | regex_search(
-            '^(?![-])(?!(.*/)?[.][.]?(/|$))'
-            ~ '[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$') %]
-    Use a relative project path, such as infra/ansible, with ASCII letters, numbers,
-    periods, underscores, hyphens and slashes. No ./, .., trailing or double slash, or
-    leading hyphen.
     [% endif %]
 
 openspec:
