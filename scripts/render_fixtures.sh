@@ -282,6 +282,9 @@ expect_openspec_info() {
 # file count. So any other prefixed line is output that a clean run must not show.
 expect_quiet_steps() {
   local log="$1" ignore="${2:-^$}" noisy
+  # ansible-compat parses Ansible's random temp path as Python, which warns on a digit
+  # before a keyword. ansible-lint resets the warning filters, so no setting stops it.
+  ignore="$ignore|^  ansible-[a-z-]+ – <unknown>:1: SyntaxWarning: invalid decimal literal$"
   noisy="$(sed -E 's/^\[[^]]+\] //' "$log" | grep -E '^  [A-Za-z0-9_.:-]+ – ' \
     | grep -vE '^  [A-Za-z0-9_.:-]+ – [0-9]+ files? – ' | grep -vE -- "$ignore" || true)"
   [ -z "$noisy" ] || {
