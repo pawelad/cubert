@@ -227,6 +227,12 @@ steps {
     glob = List("mise.toml")
     check = ".config/hk/checks/check_pins.py {{files}}"
   }
+  // A mise.toml bump drifts every copy, so the script scans them all. No hk fix: it
+  // would revert a .python-version that someone bumped by hand.
+  ["python-version"] = new Step {
+    glob = List("mise.toml", "**/.python-version")
+    check = ".config/hk/checks/check_python_version.py"
+  }
   ["lockfile"] = new Step {
     glob = List("mise.lock")
     check = ".config/hk/checks/check_lockfile.py"

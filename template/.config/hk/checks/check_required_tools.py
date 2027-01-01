@@ -20,12 +20,12 @@ REQUIRED = Path(".config/mise/required-tools")
 CONFIG = Path("mise.toml")
 
 
-# `node@lts` adds the tool from a channel, and `tool@2` from a major. A scoped npm name
-# keeps its own `@`.
+# `node@lts` adds the tool from a channel, `tool@2` from a major, `python@3.14` from a
+# line. A scoped npm name keeps its own `@`.
 # `[bin=x,python=3.14]` holds mise tool options, which `mise use` writes inline.
 LINE = re.compile(
     r"(?P<name>.+?)(?:\[(?P<options>[^\]]+)\])?"
-    r"(?:@(?P<channel>[a-z]+|\d+))?(?:>=(?P<minimum>.+))?"
+    r"(?:@(?P<channel>[a-z]+|\d+(?:\.\d+)?))?(?:>=(?P<minimum>.+))?"
 )
 PYTHON = re.compile(r"(?:^|,)python=(?P<python>[0-9.]+)(?:,|$)")
 

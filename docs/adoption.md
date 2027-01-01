@@ -41,8 +41,9 @@ Copy from GitHub, not from a local clone. Copier records the source in
      `mise run setup` generates `.github/workflows/actions.lock` for every workflow. It
      also rewrites each SHA pin in a workflow to its tag, so review that diff.
    - A path filter that lists `mise.toml` must also list `.config/**` and
-     `.python-version`. cubert moves shared mise settings to `.config/mise/`, and the
-     Python version, such as `UV_PYTHON`, to `.python-version`.
+     `.python-version`. cubert moves shared mise settings to `.config/mise/`. Move a
+     Python version, such as `UV_PYTHON`, to the `python` pin in `mise.toml`. `setup`
+     copies it to each `.python-version`.
    - Restore project privacy rules and commit policies in `AGENTS.md`. Reconcile them
      with the shared defaults: a single task ends with a suggested commit message, and
      agents commit only in Batch mode or when asked. Delete a project rule that a shared

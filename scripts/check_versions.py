@@ -5,7 +5,7 @@
 """Fail when the template ships a tool version that cubert would have to keep current.
 
 The template seeds `latest` (or `lts`), and the project's `mise run setup` pins it.
-A tool that the required list keeps on a major (`name@2`) seeds that major.
+A tool that the required list keeps on a line (`name@2`, `python@3.14`) seeds that.
 `check:repo` requires each seeded tool. The hk package and the hk minimum in the
 required list must match cubert's own hk tool.
 Dependabot skips `.jinja` workflows, so their actions must match the versions in the
@@ -54,15 +54,15 @@ def template_tools(text: str) -> dict[str, str]:
 def required_tools(text: str) -> set[str]:
     """Return the tools that `check:repo` requires, across every feature block."""
     return {
-        re.sub(r"\[[^]]+\]|@(?:[a-z]+|\d+)$", "", line.partition(">=")[0])
+        re.sub(r"\[[^]]+\]|@(?:[a-z]+|\d+(?:\.\d+)?)$", "", line.partition(">=")[0])
         for line in text.splitlines()
         if line and not line.startswith(("[%", "#"))
     }
 
 
-def required_majors(text: str) -> dict[str, str]:
-    """Return the major of each tool that the required list keeps on one."""
-    return dict(re.findall(r"^([^#\s]+)@(\d+)$", text, re.MULTILINE))
+def required_lines(text: str) -> dict[str, str]:
+    """Return the line of each tool that the required list keeps on one."""
+    return dict(re.findall(r"^([^#\s]+)@(\d+(?:\.\d+)?)$", text, re.MULTILINE))
 
 
 def required_minimums(text: str) -> dict[str, str]:
@@ -84,10 +84,10 @@ def tool_failures(root: Path) -> list[str]:
     found: list[str] = []
     seeded = template_tools((root / TEMPLATE_TOOLS).read_text())
     required_text = (root / REQUIRED_TOOLS).read_text()
-    majors = required_majors(required_text)
+    lines = required_lines(required_text)
     for name, version in seeded.items():
-        wanted = majors.get(name, "latest")
-        if version != wanted and (name in majors or version not in UNPINNED):
+        wanted = lines.get(name, "latest")
+        if version != wanted and (name in lines or version not in UNPINNED):
             found.append(f'{TEMPLATE_TOOLS}: seed {name} = "{wanted}", not {version!r}')
 
     required = required_tools(required_text)

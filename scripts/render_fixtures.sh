@@ -303,6 +303,8 @@ break_typo() { printf '# Notes\n\nWe recieve data.\n' >notes.md; } # spellchecke
 break_link() { printf '[Gone](docs/gone.md)\n' >notes.md; }
 # Split, so that no scanner flags this script.
 break_secret() { printf 'token = "ghp_%s"\n' 'qOomCIZBWchHR4v5FPp9UiQRS9CyigrCkXXuIJQPfe63f12a' >notes.txt; }
+# The line that uv would resolve to its own managed Python.
+break_python_version() { printf '3.14\n' >.python-version; }
 break_python() { printf 'x: int = "text"\n' >>demo.py; }
 # The mypy step must check a script against its inline block, which now misses rich.
 # The lock follows the block, so the failure is the import and not a stale lock.

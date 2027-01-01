@@ -12,6 +12,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "template/.config/mise/tasks/upgrade.jinja"
 CHECK = ROOT / "template/.config/hk/checks/check_required_tools.py"
+PYTHON_VERSION = ROOT / "template/.config/hk/checks/check_python_version.py"
 DOCKER_PINS = (
     ROOT / "template/.config/hk/[% if docker %]checks[% endif %]/check_docker_pins.py"
 )
@@ -19,7 +20,8 @@ DOCKER_PINS = (
 # The newest Node major is not an LTS line, so --bump would move node off LTS.
 STUB_MISE = """#!/bin/sh
 case "$1" in
-  ls) printf 'node  24.1.0  mise.toml  24.1.0\\nuv  0.9.0  mise.toml  0.9.0\\n' ;;
+  ls) printf 'node  24.1.0  mise.toml  24.1.0\\nuv  0.9.0  mise.toml  0.9.0\\n'
+    printf 'python  3.14.8  mise.toml  3.14.8\\n' ;;
   latest)
     printf '%s\\n' "$*" >> "$CALLS"
     case "$2" in
@@ -28,6 +30,7 @@ case "$1" in
       node@24.1) echo 24.1.4 ;;
       node@26) echo 26.2.0 ;;
       node) echo 27.0.0 ;;
+      python@3.14) echo 3.14.11 ;;
       uv@0.9) echo 0.9.5 ;;
       uv@0) echo 0.10.0 ;;
     esac
@@ -46,6 +49,7 @@ def run_task(
     required: str = "uv\n",
     config: str = CONFIG,
     dockerfile: str | None = None,
+    python_version: str | None = None,
     **env: str,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     """Run the task and return the result and the calls before the final format.
@@ -56,6 +60,7 @@ def run_task(
     (tmp_path / ".config/mise/required-tools").write_text(required)
     (tmp_path / ".config/hk/checks").mkdir(parents=True)
     shutil.copy2(CHECK, tmp_path / ".config/hk/checks")
+    shutil.copy2(PYTHON_VERSION, tmp_path / ".config/hk/checks")
     (tmp_path / "mise.toml").write_text(config)
     task = tmp_path / "upgrade"
     docker = "true" if dockerfile is not None else "false"
@@ -63,7 +68,11 @@ def run_task(
     if dockerfile is not None:
         shutil.copy2(DOCKER_PINS, tmp_path / ".config/hk/checks")
         (tmp_path / "Dockerfile").write_text(dockerfile)
-        subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)  # noqa: S607
+    if python_version is not None:
+        (tmp_path / ".python-version").write_text(python_version)
+        # As in the template: a global gitignore often hides the file.
+        (tmp_path / ".gitignore").write_text("!.python-version\n")
+    subprocess.run(["git", "init", "--quiet"], cwd=tmp_path, check=True)  # noqa: S607
     task.chmod(0o755)
     tools = tmp_path / "bin"
     tools.mkdir()
@@ -341,3 +350,69 @@ def test_an_excluded_or_named_image_tool_passes_without_a_line(
     result, _ = run_task(tmp_path, *named, dockerfile=NODE_IMAGE, **env)
 
     assert result.returncode == 0, result.stderr
+
+
+PYTHON_CONFIG = '[tools]\npython = "3.14.8"\n'
+MOVE_PYTHON = [
+    "upgrade --bump --no-global --exclude python",
+    "latest python@3.14",
+    "use --path mise.toml --pin python@3.14.11",
+]
+
+
+@pytest.mark.parametrize("image", [None, "ARG PYTHON_VERSION=3.14.8\nFROM scratch\n"])
+def test_keeps_python_on_its_line_when_a_python_version_file_copies_it(
+    tmp_path: Path, image: str | None
+) -> None:
+    result, calls = run_task(
+        tmp_path, config=PYTHON_CONFIG, dockerfile=image, python_version="3.14.8\n"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "keeping python@3.14 on their lines" in result.stdout
+    assert calls == MOVE_PYTHON
+
+
+def test_a_python_pin_past_its_required_line_keeps_its_own_line(
+    tmp_path: Path,
+) -> None:
+    result, calls = run_task(
+        tmp_path,
+        required="python@3.13\n",
+        config=PYTHON_CONFIG,
+        python_version="3.14.8\n",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert calls == MOVE_PYTHON
+
+
+def test_upgrades_python_freely_without_a_python_version_file(tmp_path: Path) -> None:
+    result, calls = run_task(tmp_path, config=PYTHON_CONFIG)
+
+    assert result.returncode == 0, result.stderr
+    assert calls == ["upgrade --bump --no-global"]
+
+
+def test_copies_the_python_pin_to_python_version(tmp_path: Path) -> None:
+    result, _ = run_task(
+        tmp_path, "python", config=PYTHON_CONFIG, python_version="3.13\n"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / ".python-version").read_text() == "3.14.8\n"
+
+
+def test_runs_when_uv_does_not_know_the_pinned_python(tmp_path: Path) -> None:
+    config = '[tools]\npython = "3.14.99"\n'
+    dockerfile = "ARG PYTHON_VERSION=3.14.8\nFROM scratch\n"
+    result, _ = run_task(
+        tmp_path,
+        required="python@3.14\n",
+        config=config,
+        dockerfile=dockerfile,
+        python_version="3.14.99\n",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "ARG PYTHON_VERSION=3.14.99" in (tmp_path / "Dockerfile").read_text()

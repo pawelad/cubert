@@ -172,3 +172,59 @@ def test_setup_relocks_actions_only_when_the_lockfile_fails_verification(
     assert result.returncode == 0, result.stdout + result.stderr
     calls = (tmp_path / "calls").read_text().splitlines()
     assert ("x -- gh-actions-lock --no-interactive" in calls) == locks
+
+
+# `mise use` writes the pin that setup then copies.
+STUB_PYTHON = STUB_MISE.replace(
+    'case "$1" in',
+    """case "$*" in
+  "latest python@3.14") echo 3.14.11; exit ;;
+  "latest python@3.13") echo 3.13.18; exit ;;
+  use*python@*)
+    pin="$*" pin="${pin##*python@}"
+    printf '[tools]\\nuv = "1.0.0"\\npython = "%s"\\n' "${pin%% *}" > mise.toml ;;
+esac
+case "$1" in""",
+    1,
+)
+
+
+@pytest.mark.parametrize(
+    ("config", "before", "after"),
+    [
+        ('uv = "1.0.0"\npython = "3.14"', "3.14", "3.14.11"),
+        ('uv = "1.0.0"\npython = "3.14.11"', "3.14.8", "3.14.11"),
+        # A project that set Python only in .python-version keeps its line.
+        ('uv = "1.0.0"', "3.13", "3.13.18"),
+        ('uv = "1.0.0"', "3.13.2", "3.13.18"),
+        ('uv = "1.0.0"', "# uv reads this\n3.13", "3.13.18"),
+    ],
+)
+def test_setup_pins_python_and_copies_the_pin_to_python_version(
+    tmp_path: Path, config: str, before: str, after: str
+) -> None:
+    project = render_template(tmp_path, python="true")
+    (project / "mise.toml").write_text(f"[tools]\n{config}\n")
+    (project / ".config/mise/required-tools").write_text("uv\npython@3.14\n")
+    (project / ".python-version").write_text(f"{before}\n")
+
+    result = setup(tmp_path, project, STUB_PYTHON)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert f'python = "{after}"' in (project / "mise.toml").read_text()
+    assert (project / ".python-version").read_text().splitlines()[-1] == after
+
+
+def test_setup_copies_the_pin_in_a_monorepo_without_the_python_option(
+    tmp_path: Path, project: Path
+) -> None:
+    (project / "mise.toml").write_text('[tools]\nuv = "1.0.0"\npython = "3.14.11"\n')
+    (project / ".config/mise/required-tools").write_text("uv\n")
+    copy = project / "apps/backend/.python-version"
+    copy.parent.mkdir(parents=True)
+    copy.write_text("3.14\n")
+
+    result = setup(tmp_path, project)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert copy.read_text() == "3.14.11\n"

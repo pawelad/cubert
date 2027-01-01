@@ -126,6 +126,7 @@ run() {
   expect_hook_failure workflow arbitre
   expect_hook_failure action_lock actions-lock "Fix: gh-actions-lock"
   if [ "$python" = true ]; then
+    expect_hook_failure python_version python-version "Fix: write 3.14."
     expect_hook_failure python mypy
     expect_hook_failure script_dependency mypy 'module named "rich'
   fi

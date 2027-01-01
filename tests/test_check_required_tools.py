@@ -136,6 +136,11 @@ def test_a_seeded_major_is_unpinned_only_for_its_own_tool() -> None:
     assert check_required_tools.unpinned(config, "demo@2\njq\n") == ["demo@2"]
 
 
+def test_a_seeded_line_is_unpinned() -> None:
+    config = '[tools]\npython = "3.14"\n'
+    assert check_required_tools.unpinned(config, "python@3.14\n") == ["python@3.14"]
+
+
 def test_channel_is_not_part_of_the_tool_name() -> None:
     config = '[tools]\nnode = "24.11.0"\n'
     assert check_required_tools.missing("node@lts\n", config) == []

@@ -52,9 +52,20 @@ What an update does to a missing or removed file:
   releases make breaking changes. Recheck at ty 1.0. Pyrefly 1.0 is the other candidate.
 - Python CLI tools select a private Python 3.14 runtime through their `python` option.
   mise installs it before the tools and limits their graphs to that Python line. The
-  application's `.python-version` stays independent. This Python line is the one version
-  cubert holds: CLI wheels lag a new line. A cubert release moves it in
-  `.config/mise/required-tools`, and `setup` then updates each tool's option.
+  application's `python` pin stays independent. cubert holds this line, because CLI
+  wheels lag a new one. A cubert release moves it in `.config/mise/required-tools`, and
+  `setup` then updates each tool's option.
+- The `python` pin in `mise.toml` is the one source for the application's Python. uv
+  reads `.python-version`, so each tracked one holds the same exact version, such as
+  `3.14.11`. With a line such as `3.14`, uv prefers its own managed Python over mise's,
+  and keeps a `.venv` from an older patch. `mise run setup` and `mise run upgrade` copy
+  the pin, and the `python-version` check fails when a copy differs. The nearest
+  `mise.toml` that sets `python` governs a copy, so a subproject can pin its own. With
+  no exact pin, the check skips the copy.
+- The Python option requires `python`, and seeds the line `3.14`. `setup` pins it to the
+  newest allowed patch. When only the root `.python-version` names a Python, `setup`
+  pins the newest patch on that line instead. The check covers every project, so a
+  monorepo without the option adds `python` to `mise.toml` itself.
 - A project with `npm:` tools pins `node` in `mise.toml` too.
 - The `typescript` option seeds `bun`, `biome` and `npm:typescript` (the `tsc`
   compiler). Bun runs the tests and installs packages. The project does not list
@@ -89,19 +100,18 @@ What an update does to a missing or removed file:
   `audit:links` and gh-actions-lock in `setup` use the `gh` token too.
 - A new project's `mise.toml` seeds `latest` (`lts` for Node). The first
   `mise run setup` pins each one to the newest release that `minimum_release_age`
-  allows, so cubert holds no tool versions except that Python line. To add a tool, add
-  `<tool> = "latest"` to `[tools]` and run `mise run setup`. `mise use --pin <tool>` can
-  pick an installed release that the cutoff hides, then fail to lock it.
+  allows, so cubert holds no tool versions except the two Python lines. To add a tool,
+  add `<tool> = "latest"` to `[tools]` and run `mise run setup`. `mise use --pin <tool>`
+  can pick an installed release that the cutoff hides, then fail to lock it.
 - The `pins` check requires each request to match its version in `mise.lock`. A dotted
   prefix such as `node = "24.22"` fails when it locks `24.22.2`. A templated request,
-  such as one that reads `.python-version`, fails too: the lock cannot verify it. Write
-  the version literally, and keep a copy in sync with a `check:<area>` task.
+  such as one that runs `cat VERSION`, fails too: the lock cannot verify it. Write the
+  version literally, and keep a copy in sync with a `check:<area>` task.
 - Docker option: pin an image of a mise tool with `ARG <TOOL>_VERSION=<pin>`, and read
   it in `FROM`, such as `FROM node:${NODE_VERSION}-slim`. The tool name is uppercase,
-  with `-` as `_`. The Python option pins Python in `.python-version`, which the check
-  does not read. The `docker-pins` check fails when a default differs from `mise.toml`.
-  Dependabot cannot bump these tags, so `mise run upgrade` rewrites them. Write other
-  images, such as `redis:8.10`, literally, so Dependabot bumps them.
+  with `-` as `_`. The `docker-pins` check fails when a default differs from
+  `mise.toml`. Dependabot cannot bump these tags, so `mise run upgrade` rewrites them.
+  Write other images, such as `redis:8.10`, literally, so Dependabot bumps them.
 - Commit `.mise/locks/` with `mise.lock`. The `lockfile` check verifies native npm and
   Python dependency graphs and their digests, even when tools are already installed.
   `check:repo` also verifies them after edits that change only a graph.
@@ -150,7 +160,7 @@ path, so `check/repo` is `check:repo`:
 | `format`             | Runs the hk fixers on changed and untracked files (`--all` for all)      |
 | `clean`              | Runs every `clean:*` task, `clean:worktree` among them                   |
 | `clean:worktree`     | Empties the worktrunk trash                                              |
-| `upgrade`            | Bumps the tools in `mise.toml`. Docker option: also the Dockerfile ARGs  |
+| `upgrade`            | Bumps the tools in `mise.toml`, and the files that copy their versions   |
 | `hooks:install`      | Installs the hk hooks and the `post-checkout` worktree hook              |
 | `template:update`    | Updates the template-owned and merged files from cubert                  |
 | `template:check`     | Fails if a newer cubert version exists                                   |
@@ -873,7 +883,7 @@ Notes:
 
 - `mise run upgrade` bumps the tools in `mise.toml` (`mise upgrade --bump --no-global`),
   then, with the Docker option, the Dockerfile `ARG <TOOL>_VERSION` defaults that copy
-  them.
+  them. Last, it copies the `python` pin to each `.python-version`.
 - A tool that `.config/mise/required-tools` adds from a channel, such as `node@lts` or
   `jq@1`, stays on that channel. The task pins it to `mise latest node@lts`, not to the
   newest major. A pin newer than the channel stays.
@@ -888,12 +898,14 @@ Notes:
   channel. A tool cannot be in both lists.
 - Pick the line that the tool keeps compatible. For Node it is the major, for Python and
   a 0.x tool it is the minor.
-- A tool that a Dockerfile `ARG` pins, and that neither list names, stays on its current
-  line. Its image then takes patches on that line, and `.python-version` stays valid.
+- A tool that a Dockerfile `ARG` or a `.python-version` copies, and that neither list
+  names, stays on its current line. The image and the application then take only
+  patches.
 - To move a tool to a new line, run `mise run upgrade <tool>`, or raise its line in
-  `UPGRADE_KEEP_LINE` and run `mise run upgrade`. Then update the files that copy the
-  version, such as `.python-version`. A pin past its `UPGRADE_KEEP_LINE` line fails the
-  task until you raise the line.
+  `UPGRADE_KEEP_LINE` and run `mise run upgrade`. The task updates the Dockerfile `ARG`
+  defaults and `.python-version`. Update other copies by hand, such as `requires-python`
+  in `pyproject.toml`. A pin past its `UPGRADE_KEEP_LINE` line fails the task until you
+  raise the line.
 - Dependabot bumps GitHub Actions and the package ecosystems monthly. It has no
   ecosystem for `mise.toml`. It skips the template-owned workflows and actions, which
   cubert bumps.
@@ -928,9 +940,10 @@ hk cannot load the shared config, so setup raises the pin to the minimum and the
 names the tool when it is too old. Other pins above the minimum stay as they are. Setup
 adds a missing tool at its newest allowed release, or at the minimum when that is newer.
 A line such as `node@lts` adds a missing tool from that channel, as a new project seeds
-it, and `mise run upgrade` keeps it there. A major works the same way, such as `jq@1`. A
-selector such as `yamllint[python=3.14]` also repairs the tool's private runtime without
-changing its configured version. Other options, such as
+it, and `mise run upgrade` keeps it there. A major works the same way, such as `jq@1`,
+and so does a Python line, such as `python@3.14`. A selector such as
+`yamllint[python=3.14]` also repairs the tool's private runtime without changing its
+configured version. Other options, such as
 `github:github/gh-actions-lock[bin=gh-actions-lock]`, go into the entry that setup adds.
 `setup` preserves other inline tool options.
 

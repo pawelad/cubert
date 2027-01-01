@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-#MISE description="Upgrade the tools in mise.toml (all, or the named ones)[% if docker %], and the Dockerfile ARG pins[% endif %]. UPGRADE_EXCLUDE lists tools to keep, UPGRADE_KEEP_LINE tools to keep on a line, such as python@3.14"
+#MISE description="Upgrade the tools in mise.toml (all, or the named ones), and the [% if docker %]Dockerfile ARG pins and [% endif %].python-version files that copy them. UPGRADE_EXCLUDE lists tools to keep, UPGRADE_KEEP_LINE tools to keep on a line, such as python@3.14"
 #USAGE arg "[tools]..." help="Tools to upgrade"
 set -euo pipefail
 
 # Only a project with the Docker option has check_docker_pins.py. Quoted, the answer
 # keeps this file valid shell for shellcheck and shfmt.
 docker="[[ docker | lower ]]"
+
+# The check scripts run on any Python. Otherwise uv downloads the one in .python-version
+# when the upgrade moves it, and fails on a version that is newer than uv's own list.
+export UV_PYTHON=">=3.11"
 
 # The line that a tool keeps compatible: the minor for Python and a 0.x tool, else the
 # major. A 0.x release breaks on a minor bump.
@@ -93,9 +97,13 @@ if [ "$#" -eq 0 ] && [ "$((${#keep[@]} + ${#entries[@]}))" -gt 0 ]; then
   if [ "${#entries[@]}" -gt 0 ]; then echo "upgrade: keeping ${entries[*]} on their lines"; fi
 fi
 
-# A new line in an image tag can break the image, or a file that copies the version, such
-# as .python-version. So a tool that a Dockerfile ARG pins stays on its current line.
-if [ "$docker" = true ] && [ "$#" -eq 0 ]; then
+# A new line can break the image that a Dockerfile ARG pins, or the app that runs on the
+# Python in .python-version. So a tool that one of them copies stays on its current line.
+if [ "$#" -eq 0 ]; then
+  copied="$(.config/hk/checks/check_python_version.py --tools)"
+  if [ "$docker" = true ]; then
+    copied+=$'\n'"$(.config/hk/checks/check_docker_pins.py --tools)"
+  fi
   pinned=()
   while read -r tool version; do
     [ -n "$tool" ] || continue
@@ -105,9 +113,9 @@ if [ "$docker" = true ] && [ "$#" -eq 0 ]; then
     held+=("$tool")
     exclude+=(--exclude "$tool")
     lines+=("$tool $line ${version#v}")
-  done <<<"$(.config/hk/checks/check_docker_pins.py --tools)"
+  done <<<"$copied"
   if [ "${#pinned[@]}" -gt 0 ]; then
-    echo "upgrade: keeping ${pinned[*]} on their lines, since a Dockerfile ARG pins them. Run mise run upgrade <tool> to move one."
+    echo "upgrade: keeping ${pinned[*]} on their lines, since a Dockerfile ARG or a .python-version copies them. Run mise run upgrade <tool> to move one."
   fi
 fi
 
@@ -143,3 +151,5 @@ done
 .config/hk/checks/check_required_tools.py --fix-shared-pins
 # Dependabot cannot bump a FROM tag that reads an ARG, so the tool bump carries it.
 if [ "$docker" = true ]; then .config/hk/checks/check_docker_pins.py --fix; fi
+# uv reads the project's Python from .python-version, so the pin carries it too.
+.config/hk/checks/check_python_version.py --fix

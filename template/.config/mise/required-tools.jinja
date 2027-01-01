@@ -1,6 +1,6 @@
 # Template-owned. The tools that the shared hk steps and tasks call, one per line.
 # `name>=version` sets a minimum, and `name@lts` adds a missing tool from that channel.
-# `name@2` keeps a tool on that major.
+# `name@2` keeps a tool on that major, and `python@3.14` on that line.
 # The required-tools hk step fails when mise.toml does not configure a tool, or
 # configures one below its minimum. hk needs a minimum: an older hk cannot load the
 # shared config.
@@ -29,6 +29,8 @@ pypi:copier[python=3.14]
 # Releases before 0.5.1 rewrite the SHA pins in .github/actions/, which the template owns.
 github:github/gh-actions-lock[bin=gh-actions-lock]>=0.5.1
 [% if python %]
+# The line that pyproject.toml's requires-python starts at.
+python@3.14
 ruff
 [% endif %]
 [% if typescript %]

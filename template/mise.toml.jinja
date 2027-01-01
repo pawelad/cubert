@@ -28,6 +28,8 @@ zizmor = "latest"
 # Its release assets are bare binaries named after the platform, such as `linux-amd64`.
 "github:github/gh-actions-lock" = { version = "latest", bin = "gh-actions-lock" }
 [% if python %]
+# The one source for the Python version: setup and upgrade copy it to .python-version.
+python = "3.14"
 ruff = "latest"
 [% endif %]
 [% if typescript %]

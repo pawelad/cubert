@@ -23,8 +23,13 @@ pin() {
       "$request" | */*) ;;
       *) tool="${request%@*}" version="${request##*@}" ;;
     esac
-    # A bare number is a major, such as jq@1.
-    if [[ "$version" =~ ^[0-9]+$ ]]; then channel=true; else channel=false; fi
+    # A bare number is a major, such as jq@1. Python has no two-part release, so
+    # python@3.14 is a line.
+    if [[ "$version" =~ ^[0-9]+$ || "$request" =~ ^python@[0-9]+\.[0-9]+$ ]]; then
+      channel=true
+    else
+      channel=false
+    fi
     case "$channel:$version" in
       true:* | false: | false:latest | false:lts)
         # The cutoff hides every release of a tool that is younger than its window.
@@ -68,6 +73,11 @@ fi
 # A template update can add a required tool, but cannot add it to mise.toml.
 missing="$(.config/hk/checks/check_required_tools.py --names)"
 if [ -n "$missing" ]; then
+  # A project that set Python only in .python-version keeps its line.
+  python="$(grep -m 1 -oE '^[0-9]+\.[0-9]+' .python-version 2>/dev/null || true)"
+  if [ -n "$python" ]; then
+    missing="$(awk -v python="$python" '/^python@/ { $0 = "python@" python } 1' <<<"$missing")"
+  fi
   echo "setup: adding required tools $(echo "$missing" | tr '\n' ' ')"
   # shellcheck disable=SC2086
   pin $missing
@@ -76,6 +86,10 @@ fi
 # ansible-lint imports its own ansible-core, which must match the pin set above.
 .config/hk/checks/check_required_tools.py --fix-shared-pins
 mise install
+# The install task below builds .venv from .python-version. So setup cannot export
+# UV_PYTHON, as upgrade does, and this runs after the other checks: PATH can still lack
+# a new Python.
+.config/hk/checks/check_python_version.py --fix
 
 # Workflows name tags, and GitHub runs the commits in actions.lock. Generated, not
 # rendered: its entries depend on the project's own workflows. A template update that
