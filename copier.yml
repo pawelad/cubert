@@ -200,7 +200,11 @@ secrets_provider:
   help: "Where the operator credentials for OpenTofu and Ansible live"
   choices:
     A Proton Pass vault, through fnox: "proton-pass"
-    age-encrypted in fnox.toml: "age"
+    age-encrypted in fnox.toml (OpenTofu only):
+      value: "age"
+      validator: >-
+        [% if not opentofu %]age needs OpenTofu. Pass -d secrets_provider=none or
+        -d secrets_provider=proton-pass[% endif %]
     A gitignored .env file: "none"
   default: "none"
   when: "[[ opentofu or ansible ]]"
@@ -215,7 +219,7 @@ secrets_vault:
 secrets_age_recipient:
   type: "str"
   help: "age public key for the credentials: age-keygen -y ~/.config/fnox/age.txt"
-  when: "[[ (opentofu or ansible) and secrets_provider == 'age' ]]"
+  when: "[[ opentofu and secrets_provider == 'age' ]]"
   validator: |
     [% if not secrets_age_recipient | regex_search('^age1[02-9ac-hj-np-z]{58}$') %]
     Enter an age public key, which starts with age1.

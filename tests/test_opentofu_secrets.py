@@ -201,3 +201,15 @@ def test_age_needs_a_public_key(tmp_path: Path, recipient: str) -> None:
             secrets_provider="age",
             secrets_age_recipient=recipient,
         )
+
+
+def test_age_needs_opentofu(tmp_path: Path) -> None:
+    if shutil.which("copier") is None:
+        pytest.skip("needs copier on PATH")
+    with pytest.raises(AssertionError, match="age needs OpenTofu"):
+        render_template(
+            tmp_path,
+            ansible="true",
+            secrets_provider="age",
+            secrets_age_recipient=RECIPIENT,
+        )

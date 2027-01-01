@@ -393,10 +393,10 @@ on its command line for a moment.
 Never run `fnox set` with `proton-pass`. It reports success, but stores the value in
 `fnox.toml` in plaintext, and `fnox set --dry-run` prints it.
 
-With age, `fnox set <NAME>` encrypts a value into `fnox.toml` for the
-`secrets_age_recipient` key. Decryption reads the identity in `~/.config/fnox/age.txt`.
-To give another operator access, add their public key to `recipients`, then run
-`fnox reencrypt`.
+The `age` answer needs the OpenTofu option. With it, `fnox set <NAME>` encrypts a value
+into `fnox.toml` for the `secrets_age_recipient` key. Decryption reads the identity in
+`~/.config/fnox/age.txt`. To give another operator access, add their public key to
+`recipients`, then run `fnox reencrypt`.
 
 mise installs fnox and, for Proton Pass, `pass-cli`. `required-tools` requires fnox
 1.50.0 or later, because 1.48.0 fails to launch on macOS 15. Commit the `mise.lock`
