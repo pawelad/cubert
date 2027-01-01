@@ -28,6 +28,9 @@ with open(os.environ["CALLS"], "a") as log:
 if args[:2] == ["item", "list"]:
     if os.environ.get("PASS_FAIL"):
         sys.exit(1)
+    if os.environ.get("EDIT"):
+        with open(os.environ["EDIT"], "a") as fnox:
+            fnox.write('OTHER = { provider = "proton", value = "O/o" }\\n')
     titles = os.environ["PASS_ITEMS"].split(",")
     print(json.dumps({"items": [{"title": title} for title in titles]}))
 """
@@ -229,6 +232,43 @@ def test_bad_input_fails_before_any_write(
     assert error in result.stderr
     assert calls == []
     assert (project / "ansible/fnox.toml").read_text() == before
+
+
+def test_a_table_it_cannot_edit_fails_before_any_write(project: Path) -> None:
+    fnox = project / "ansible/fnox.toml"
+    fnox.write_text(fnox.read_text().replace("[secrets]", "[ secrets ]"))
+    before = fnox.read_text()
+
+    result, calls = run_task(
+        project, "NEW", "Item/field", **{"for": "ansible", "description": "d"}
+    )
+
+    assert result.returncode == 1
+    assert "ansible/fnox.toml is unchanged" in result.stderr
+    assert 'NEW = { provider = "proton", value = "Item/field"' in result.stderr
+    assert "Traceback" not in result.stderr
+    assert calls == []
+    assert fnox.read_text() == before
+
+
+def test_an_edit_made_during_the_write_survives(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The stub appends an entry as it lists the items, as a second secrets:set would.
+    fnox = project / "ansible/fnox.toml"
+    monkeypatch.setenv("EDIT", str(fnox))
+
+    result, _ = run_task(
+        project,
+        "NEW",
+        "Item/field",
+        items="Item",
+        **{"for": "ansible", "description": "d"},
+    )
+
+    text = fnox.read_text()
+    assert "OTHER = " in text, result.stderr
+    assert text.count("NEW = ") == 1
 
 
 def test_an_entry_for_another_field_is_left_alone(project: Path) -> None:
