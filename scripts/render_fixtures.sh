@@ -63,7 +63,7 @@ if __name__ == "__main__":
     main()
 PY
   chmod +x skills/demo/hello/scripts/hello.py
-  # A committed lock: ci:check syncs it with --locked, and audit:deps scans it.
+  # A committed lock: the mypy step syncs it with --locked, and audit:deps scans it.
   uv lock --quiet --script skills/demo/hello/scripts/hello.py
   cat >tests/demo/test_hello.py <<'PY'
 import subprocess
