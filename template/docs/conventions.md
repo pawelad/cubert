@@ -62,6 +62,11 @@ What an update does to a missing or removed file:
   the pin, and the `python-version` check fails when a copy differs. The nearest
   `mise.toml` that sets `python` governs a copy, so a subproject can pin its own. With
   no exact pin, the check skips the copy.
+- Outside mise, such as on a server, uv still reads the `.python-version` in a script's
+  checkout. uv fails when it is too old to know that Python. Run a standalone script
+  with `uv run --no-config <script>`, so its own `requires-python` applies. For a script
+  that runs by its shebang, set `UV_NO_CONFIG=1`. For `uv sync`, keep that machine's uv
+  as new as the pin.
 - The Python option requires `python`, and seeds the line `3.14`. `setup` pins it to the
   newest allowed patch. When only the root `.python-version` names a Python, `setup`
   pins the newest patch on that line instead. The check covers every project, so a
