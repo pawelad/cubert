@@ -13,7 +13,7 @@ if [ -n "${CI:-}" ] && [ -z "${ANSIBLE_VAULT_PASSWORD_FILE:-}" ] \
 fi
 
 # A stale uv.lock must fail CI. Locally, `uv sync` still updates it after an edit.
-# Only the install gets UV_LOCKED: uv warns on each `uv run` of a script with no lock.
+# Only the install gets UV_LOCKED: uv 0.14+ fails on `uv run` of a script with no lock.
 # With no install, the check runs first, because a check's `uv run` would relock.
 case "${CI_CHECK_SKIP_INSTALL:-}" in
   "" | 0 | false) UV_LOCKED=1 mise run install ;;

@@ -793,9 +793,9 @@ how many CI minutes a project spends, so each project sets its own.
   for 7 days.
 - `ci:check` runs `install` with `UV_LOCKED=1`, so a stale `uv.lock` fails CI. With
   `CI_CHECK_SKIP_INSTALL`, it runs `uv lock --check` on the root `uv.lock` instead. The
-  checks and tests do not get `UV_LOCKED`, because uv warns on each `uv run` of a script
-  with no lock. An override that installs runs `UV_LOCKED=1 mise run install`. Bun
-  installs with `--frozen-lockfile` everywhere.
+  checks and tests do not get `UV_LOCKED`, because `uv run` then fails on a script with
+  no lock. Before uv 0.14.0, it only warned. An override that installs runs
+  `UV_LOCKED=1 mise run install`. Bun installs with `--frozen-lockfile` everywhere.
 
 ## Audits
 

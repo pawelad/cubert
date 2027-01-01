@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #MISE description="Install exactly the Ansible collections that requirements.yml pins"
 set -euo pipefail
-# The check script has no lock, and `ci:check` exports UV_LOCKED, so uv would warn.
+# `ci:check` exports UV_LOCKED. The check script has no lock, so uv 0.14+ would fail.
 unset UV_LOCKED UV_FROZEN
 
 # Not `#MISE dir`, which must exist: the Ansible directory can wait for its first file.
