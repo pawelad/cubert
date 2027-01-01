@@ -123,6 +123,8 @@ template, so wrap template lines the way dprint would, at 88 columns.
   error is not running.
 - A shared hk step prints nothing on a clean run. Each render and adoption fails on any
   line that a step prints, so a noisy tool fails e2e before a project sees it.
+- The e2e tasks run on the mise that `min_version` names, as CI does. When the local
+  mise is newer, they run the pinned one from `~/.cache/cubert`.
 - Each render pins the newest tool releases, so upstream breakage shows up here first.
 - Parallel renders can exceed GitHub's limit for calls without a token. Set the mise
   credential command from [conventions.md](../template/docs/conventions.md#tools) first.
