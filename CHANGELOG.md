@@ -4,6 +4,50 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.8.0] - 2027-01-01
+
+### Breaking Changes
+
+#### Checks
+
+- Scan for secrets with betterleaks 2, which rejected the step's --verbose flag
+  ([bdac69f](https://github.com/pawelad/cubert/commit/bdac69f0c1facd97d6f27923b1423a63532605bb))
+- Run the shared hooks on hk 2.18, which accepts step groups and betterleaks 2
+  ([0c3bf4f](https://github.com/pawelad/cubert/commit/0c3bf4f5b04f62ed924a55a4736a8742bef7a25a))
+- Lint workflows with arbitre, the new name of jactionlint
+  ([8a9d7e5](https://github.com/pawelad/cubert/commit/8a9d7e585f20b11b7652b17edc509198392d0b1c))
+- Format with the current dprint plugins, which install from npm
+  ([66170a7](https://github.com/pawelad/cubert/commit/66170a7de1201e125360694700ecea9b8c9177b8))
+
+### Features
+
+#### OpenSpec
+
+- Keep the agent skills in each clone with OpenSpec 2
+  ([c0a1ef1](https://github.com/pawelad/cubert/commit/c0a1ef1f1cf143071a9a8a64cdbcc1f48c3e8a9c))
+
+#### Agent rules
+
+- Limit the size of an agy review so that it fits the quota
+  ([e997995](https://github.com/pawelad/cubert/commit/e9979955ba71926ede6a7b13fad931d7ea344f85))
+
+### Bug Fixes
+
+#### CI
+
+- Keep the Ansible collections cache when a check fails
+  ([9dc439a](https://github.com/pawelad/cubert/commit/9dc439a8a74f0b7de2bc4d7be0f0193c29f7c9ab))
+
+#### Tasks
+
+- Let mise run upgrade move to a tool release that drops Intel Macs
+  ([ee59f9d](https://github.com/pawelad/cubert/commit/ee59f9d4a4b8676ddd326a0877c86a4ceab89621))
+
+#### Ansible
+
+- Install the pinned collections from GitHub when Galaxy is down
+  ([6fd2dc7](https://github.com/pawelad/cubert/commit/6fd2dc7b34013316c8f30386a75de423f1e5207b))
+
 ## [0.7.0] - 2026-12-22
 
 ### Features
