@@ -66,45 +66,56 @@ Copy from GitHub, not from a local clone. Copier records the source in
        gh:pawelad/cubert /tmp/cubert-fresh
    ```
 
-   The project `hk.pkl` must amend `.config/hk/cubert.pkl`, `dprint.json` must extend
-   `.config/dprint.json`, and `.yamllint` must extend `.config/yamllint.yaml`. The
-   `python` option expects `pyproject.toml` at the root. A monorepo with Python in a
-   subdirectory answers `false` and keeps its own ruff and mypy steps in `hk.pkl`. Leave
-   the tool list in `mise.toml` alone: `mise run setup` adds the tools that cubert needs
-   and raises an hk pin that is too old. A changelog project copies the `cliff.toml`
-   header, `postprocessors`, `link_parsers` and the `entry` macro from the fresh copy.
-   `--prepend` then still finds the header after the reformat, and entries link their
-   PRs.
-5. Move what cubert now owns out of the project files: the `postinstall` hook, the
-   `[settings]` and `[env]` entries that `.config/mise/config.toml` already sets, and
-   duplicate hk steps. Move project files out of `.config/`, such as check scripts in
-   `.config/hk/checks/`, to `scripts/`: the ruff and mypy steps skip `.config/**`. Split
-   a project `check` or `test` task into `check:<area>` and `test:<area>` tasks. Turn
-   shell scripts into file tasks in `mise-tasks/`, unless tests cover them. A release
-   script becomes the shared `release` task, with its version edits in `release:bump`
-   and any step after the push in `release:publish`. Keep install and type-check
-   prerequisites, such as Expo route generation. OpenTofu validation runs through
-   `check:opentofu`; keep a project hook when validation must also run before commits
-   and pushes. Preserve credential isolation and state backups. Move Ansible playbooks
-   into `<ansible_dir>/playbooks/`, where the hooks check them. Delete the project's own
-   `init`, `plan` and `apply` tasks, and their root wrappers: the shared `opentofu:`
-   tasks replace them. With `secrets_provider: none`, keep `.env` in the OpenTofu
-   directory, and load it from `<opentofu_dir>/mise.toml`. With fnox, list each value in
-   `<opentofu_dir>/fnox.toml`, then delete `.env`, `.env.example` and the `.env` line in
-   `.worktreelinks`. With Proton Pass and Ansible, list each inventory secret in
-   `<ansible_dir>/fnox.toml`, and run playbooks through `ansible:playbook`. Then delete
-   the vault password file and its `.worktreelinks` line. A project that already copies
-   its state from R2 to B2 answers `opentofu_state_backup`. It then deletes its own
-   backup workflow and script, and keeps its OpenTofu resources. Check them against
-   [OpenTofu state backup](../template/docs/conventions.md#opentofu-state-backup).
-6. List generated and vendored data in `hk-frozen.pkl`, so the hk steps and dprint skip
-   it. Add it to `dprint.json` too, if an editor formats with dprint. Run
-   `mise trust --all` and `mise run setup`, which pins tools in `mise.toml` and
-   `mise.lock`. Commit steps 2 to 6 with `HK=0 git commit`. The new hooks reject the old
-   formatting, which the next commit fixes. Then run `mise run format --all`, and commit
-   the reformat alone. Blame skips that commit, so it must hold no other change. Add its
-   hash to `.git-blame-ignore-revs` in a third commit. Before you commit the reformat,
-   review it:
+   - Each project file must build on its shared file: `hk.pkl` amends
+     `.config/hk/cubert.pkl`, `dprint.json` extends `.config/dprint.json`, and
+     `.yamllint` extends `.config/yamllint.yaml`.
+   - Leave the tool list in `mise.toml` alone: `mise run setup` adds the tools that
+     cubert needs and raises an hk pin that is too old.
+   - The `python` option expects `pyproject.toml` at the root. A monorepo with Python in
+     a subdirectory answers `false` and keeps its own ruff and mypy steps in `hk.pkl`.
+   - A changelog project copies the `cliff.toml` header, `postprocessors`,
+     `link_parsers` and the `entry` macro from the fresh copy. `--prepend` then still
+     finds the header after the reformat, and entries link their PRs.
+5. Move what cubert now owns out of the project files. Preserve credential isolation and
+   state backups.
+   - **Settings and hooks:** delete the `postinstall` hook, the `[settings]` and `[env]`
+     entries that `.config/mise/config.toml` already sets, and duplicate hk steps.
+   - **Files in `.config/`:** move project files, such as check scripts in
+     `.config/hk/checks/`, to `scripts/`. The ruff and mypy steps skip `.config/**`.
+   - **Tasks:** split a project `check` or `test` task into `check:<area>` and
+     `test:<area>` tasks. Turn shell scripts into file tasks in `mise-tasks/`, unless
+     tests cover them. Keep install and type-check prerequisites, such as Expo route
+     generation.
+   - **Release:** a release script becomes the shared `release` task, with its version
+     edits in `release:bump` and any step after the push in `release:publish`.
+   - **OpenTofu:** delete the project's own `init`, `plan` and `apply` tasks, and their
+     root wrappers. The shared `opentofu:` tasks replace them. Validation runs through
+     `check:opentofu`, so keep a project hook only when it must also run before commits
+     and pushes.
+   - **OpenTofu credentials:** with `secrets_provider: none`, keep `.env` in the
+     OpenTofu directory, and load it from `<opentofu_dir>/mise.toml`. With fnox, list
+     each value in `<opentofu_dir>/fnox.toml`, then delete `.env`, `.env.example` and
+     the `.env` line in `.worktreelinks`.
+   - **State backup:** a project that already copies its state from R2 to B2 answers
+     `opentofu_state_backup`. It then deletes its own backup workflow and script, and
+     keeps its OpenTofu resources. Check them against
+     [OpenTofu state backup](../template/docs/conventions.md#opentofu-state-backup).
+   - **Ansible:** move playbooks into `<ansible_dir>/playbooks/`, where the hooks check
+     them. With Proton Pass, list each inventory secret in `<ansible_dir>/fnox.toml`,
+     and run playbooks through `ansible:playbook`. Then delete the vault password file
+     and its `.worktreelinks` line.
+6. Set up the tools, then reformat in a commit of its own:
+   - List generated and vendored data in `hk-frozen.pkl`, so the hk steps and dprint
+     skip it. Add it to `dprint.json` too, if an editor formats with dprint.
+   - Run `mise trust --all` and `mise run setup`, which pins tools in `mise.toml` and
+     `mise.lock`.
+   - First commit: everything so far, from step 2 on, with `HK=0 git commit`. The new
+     hooks reject the old formatting, which the next commit fixes.
+   - Second commit: run `mise run format --all`, and commit the reformat alone. Blame
+     skips that commit, so it must hold no other change.
+   - Third commit: add the hash of the second one to `.git-blame-ignore-revs`.
+
+   Before you commit the reformat, review it:
    - dprint trims a trailing space inside a Markdown code span, so `` `] ` `` becomes
      `` `]` ``. Find each changed span with
      ``git diff --word-diff -- '*.md' | grep '`'``. Write such a value in a code block

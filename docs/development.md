@@ -103,52 +103,71 @@ template, so wrap template lines the way dprint would, at 88 columns.
 | `mise run e2e:adopt`    | Adopts cubert in an existing repo: Python in `apps/backend`, and infra code |
 | `mise run e2e:projects` | Updates clones of real projects to the working tree, then runs `ci:check`   |
 
-- Renders read the working tree, including uncommitted changes.
-- E2E output paths become absolute. A mise ceiling keeps parent project tasks out,
-  including when `--out` points inside cubert.
-- `e2e:render` runs 192 combinations. CI's six jobs take about 15 minutes. One laptop
-  with `--jobs 6` takes about 2 hours. Locally, `e2e:render` needs `--filter <regex>`
-  for the combinations that a change touches, `--pairwise`, or `--all` when you really
-  want every one. `--pairwise` renders the 8 names in `scripts/render_pairwise.txt`,
-  which cover every pair of answer values. `test_render_pairwise.py` fails when a pair
-  is missing. Names look like `p1d0t1a0c1s1_changes-only`: python, docker, opentofu,
-  ansible, changelog, typescript, then openspec. A typescript render with python on
-  lists two directories. An opentofu render with docker off adds the state backup, and
-  an openspec render with docker on ignores its changes. A render with opentofu and
-  ansible uses `secrets_provider: age`. With only one of them, changelog selects
-  `proton-pass`, and otherwise the render uses `none`.
-- Each render adds a small project for each enabled feature
-  (`scripts/render_fixtures.sh`). After `check` and `test`, it stages one known error
-  per feature and expects the matching hk step to fail. A step that stays green on that
-  error is not running.
+The e2e tasks are not `test:*` tasks, so `mise run test` stays fast. CI runs `check`,
+`test`, `audit`, `e2e:update`, `e2e:conflict`, `e2e:adopt` and the pairwise renders. The
+weekly run and a manual run (`gh workflow run CI`) render all 192 combinations instead.
+The weekly run also repeats `audit`, so it catches new advisories and tool releases.
+
+### Render tests
+
+`e2e:render` reads the working tree, including uncommitted changes. The full matrix is
+192 combinations. CI's six jobs take about 15 minutes for it, and one laptop with
+`--jobs 6` takes about 2 hours. So a local run needs one of these flags:
+
+| Flag               | Renders                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `--filter <regex>` | The combinations that a change touches                                                |
+| `--pairwise`       | The 8 names in `scripts/render_pairwise.txt`, which cover every pair of answer values |
+| `--all`            | Every combination                                                                     |
+
+Names look like `p1d0t1a0c1s1_changes-only`: python, docker, opentofu, ansible,
+changelog, typescript, then openspec. The other answers follow from these:
+
+- TypeScript with Python lists two directories.
+- OpenTofu without Docker adds the state backup.
+- OpenSpec with Docker ignores its changes.
+- OpenTofu with Ansible uses `secrets_provider: age`. With only one of them, changelog
+  selects `proton-pass`, and otherwise the render uses `none`.
+
+What a render checks:
+
+- Each one adds a small project for each enabled feature (`scripts/render_fixtures.sh`).
+  After `check` and `test`, it stages one known error per feature and expects the
+  matching hk step to fail. A step that stays green on that error is not running.
 - A shared hk step prints nothing on a clean run. Each render and adoption fails on any
   line that a step prints, so a noisy tool fails e2e before a project sees it.
-- The e2e tasks run on the mise that `min_version` names, as CI does. When the local
-  mise is newer, they run the pinned one from `~/.cache/cubert`.
-- Each render pins the newest tool releases, so upstream breakage shows up here first.
+- Each one pins the newest tool releases, so upstream breakage shows up here first.
+- Each one audits the application and Python tool lockfiles.
+
+When a render fails for an outside reason:
+
 - Parallel renders can exceed GitHub's limit for calls without a token. Set the mise
   credential command from
   [conventions.md](../template/docs/conventions.md#github-api-limits) first.
 - A render retries once after 60 seconds for a mise provenance failure or GitHub release
   download HTTP 403. The first log stays next to it as `<name>.log.first`.
 - Failed CI e2e jobs upload their full logs, including retry logs, for three days.
+
+### Update and adoption tests
+
 - `e2e:update --from <ref>` tests the update from an older release.
 - `e2e:projects` clones each project, points its `_src_path` at a snapshot of the
   working tree, and runs `template:update`, `setup`, `format` and `ci:check`. It fails
   on a conflict, a file that `format` changes or output from a shared hk step. A
   `cubert-gap:` marker fails it too, after every step ran. It never touches the project
   checkout.
-- `e2e:adopt` follows the adoption steps in [adoption.md](./adoption.md) for two
-  layouts. The infra one has an OpenTofu S3 backend and an Ansible project collection,
-  and runs with no cloud login. Both layouts run `ci:check` and `audit:deps`. The
-  backend layout must run its existing test suite. Every render audits application and
-  Python tool lockfiles too. These fixtures do not replace a migration rehearsal with
+- `e2e:adopt` follows the steps in [adoption.md](./adoption.md) for two layouts. The
+  infra one has an OpenTofu S3 backend and an Ansible project collection, and runs with
+  no cloud login. Both layouts run `ci:check` and `audit:deps`. The backend layout must
+  run its existing test suite. These fixtures do not replace a migration rehearsal with
   the real project's jobs.
-- CI runs `check`, `test`, `audit`, `e2e:update`, `e2e:conflict`, `e2e:adopt` and the
-  pairwise renders. The weekly run and a manual run (`gh workflow run CI`) render all
-  192 instead. The weekly run also repeats `audit`, so it catches new advisories and
-  tool releases.
-- The e2e tasks are not `test:*` tasks, so `mise run test` stays fast.
+
+Every e2e task runs on the mise that `min_version` names, as CI does. When the local
+mise is newer, it runs the pinned one from `~/.cache/cubert`. E2E output paths become
+absolute. A mise ceiling keeps parent project tasks out, including when `--out` points
+inside cubert.
+
+### Tests that read the template
 
 The unit tests in `tests/` cover the template's check scripts, so projects do not test
 them. These tests read the template itself:
@@ -163,21 +182,21 @@ them. These tests read the template itself:
 - `test_render.py` renders a project with awkward answers and parses the output.
 - `test_conventions_hk_snippets.py` renders a project and evaluates each `hk.pkl`
   snippet in `conventions.md` with hk and Pkl.
+- `test_render_pairwise.py` fails when `scripts/render_pairwise.txt` misses a pair.
 - `test_worktree_setup.py` renders a project and runs `git worktree add`. It skips when
   `git`, `mise`, `copier` or `wt` is missing.
 
 ## Upgrades
 
 - `mise run upgrade` bumps cubert's own tools and the template's dprint plugins.
-- After an hk bump, change the hk package version in `template/.config/hk/base.pkl` and
-  `cubert.pkl.jinja`, the `hk` seed in `template/mise.toml.jinja`, and the `hk>=`
-  minimum in `template/.config/mise/required-tools.jinja`. The `template-versions` hk
-  step fails until they match.
-- After an hk bump, compare `smartQuote` in `template/.config/hk/base.pkl` with the
-  characters in hk's `src/cli/util/fix_smart_quotes.rs`. The comment fixer copies them.
-- After an hk bump, compare the `betterleaks` step's `check` in
-  `template/.config/hk/base.pkl` with hk's builtin `betterleaks.pkl`. The step replaces
-  the builtin's command to add `--config`, so it misses the builtin's new flags.
+- After an hk bump, run `mise run check`. The `template-versions` hk step names each
+  copy of the version to change. Then compare two copies of hk's own code in
+  `template/.config/hk/base.pkl`, which no check covers:
+  - `smartQuote`, with the characters in hk's `src/cli/util/fix_smart_quotes.rs`. The
+    comment fixer copies them.
+  - The `betterleaks` step's `check`, with hk's builtin `betterleaks.pkl`. The step
+    replaces the builtin's command to add `--config`, so it misses the builtin's new
+    flags.
 - After an OpenSpec bump, run `mise run openspec:refork`. It rebuilds the changes-only
   schema from the new built-in one. Review the diff, then run the render tests.
 - `min_version` in `template/.config/mise/config.toml` is the one mise pin. CI installs
@@ -185,6 +204,9 @@ them. These tests read the template itself:
   that Homebrew ships, so a Homebrew install can meet it.
 - The state backup workflow pins the rclone image by tag and digest inside `run:`, where
   Dependabot cannot see it. Bump both by hand.
+
+### Dependabot and action pins
+
 - Dependabot bumps the Actions in cubert's workflows and in the template. It also bumps
   pytest, pytest-xdist and mypy in `uv.lock`, which pins them for cubert's tests and
   type checks.
@@ -231,9 +253,6 @@ tag, so a tag is a release. git-cliff generates the release notes from the commi
    $ { gh release view vX.Y.Z --json body -q .body; echo; cat <file>; } \
        | gh release edit vX.Y.Z --notes-file -
    ```
-
-git-cliff pipes its output through dprint, so the changelog keeps the 88-column limit.
-The `cliff.toml` header is wrapped the same way, so `--prepend` finds it and keeps one.
 
 Before 1.0, a breaking change bumps the minor version. A breaking change is one that
 makes `template:update` conflict or need a manual step. Mark its commit with `!`, such

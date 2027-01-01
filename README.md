@@ -62,11 +62,6 @@ Copier asks these questions:
 `.github/workflows/actions.lock`. Commit `mise.toml`, `mise.lock`, `.mise/locks/` and
 `actions.lock` after it.
 
-Feature directories stay inside the project. Their names use ASCII letters, numbers,
-periods, underscores, hyphens and slashes. Write a path as `infra/opentofu`, with no
-`./`, `..`, trailing or double slash, or leading hyphen. Copier rejects other paths
-before rendering.
-
 ## Update a project
 
 ```console
