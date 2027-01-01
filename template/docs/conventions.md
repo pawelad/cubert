@@ -493,6 +493,11 @@ Pick the lightest tier that fits:
 2. **Standalone Python** (`uv run --script`, PEP 723 inline dependencies): parsing, API
    calls or real branching.
 
+Repo scripts and hk checks parse their arguments with `argparse`, which needs no
+install. A script whose inline block already lists packages can use Cyclopts. A Python
+package that ships a CLI always uses Cyclopts. Agents read its
+[llms.txt](https://cyclopts.readthedocs.io/en/latest/llms.txt) first.
+
 With the `python` option, the `mypy` hk step checks each PEP 723 script in its own uv
 environment, which holds only the inline dependencies. An import that the block misses
 then fails the check, as it would for the person who runs the script. mypy checks the
