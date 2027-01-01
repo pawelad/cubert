@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.10.1] - 2027-01-01
+
+### Features
+
+#### Agent rules
+
+- Review with a plain agy command instead of mise run review:agy
+  ([8969711](https://github.com/pawelad/cubert/commit/8969711c3d88cf35198a1576e472aa8e35c2f1f2))
+
+### Bug Fixes
+
+#### Template
+
+- Start new projects on fnox 1.59.0, because mise rejects the signature of 1.60.0
+  ([f5be60f](https://github.com/pawelad/cubert/commit/f5be60fc6936a2f4ca010cef791d1d4172cb1749))
+
 ## [0.10.0] - 2027-01-01
 
 ### Breaking Changes
