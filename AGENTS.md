@@ -73,23 +73,26 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 
 - On "final review", ask which model reviews the work. Offer all options and skip. Put
   the other tool first. Antigravity lists Claude Code first. The options:
-  - Antigravity with Gemini: `mise run review:agy`.
-  - Antigravity with Opus: `mise run review:agy --model claude-opus-5-5-high`.
-  - Claude Code with Opus:
-    `claude -p --model claude-opus-5-5 --effort high --permission-mode plan "<prompt>"`.
-- For Claude Code, use this prompt: "Review the work in this worktree: the commits in
-  <range> and any uncommitted changes. Did we miss anything? Can we do anything better?
-  Do you agree with the change? Be critical and help me get this right. Cite each
-  finding as file:line. Do not edit files."
+  - Antigravity with Gemini:
+    `agy --model gemini-4-carbon-high --add-dir "<git>" -p="<prompt>"`.
+  - Antigravity with Opus:
+    `agy --model claude-opus-5-5-high --add-dir "<git>" -p="<prompt>"`.
+  - Claude Code with Opus: `claude -p --model claude-opus-5-5 --effort high "<prompt>"`.
+- Use this prompt: "Review the work in this worktree: the commits in <range> and any
+  uncommitted changes. Did we miss anything? Can we do anything better? Do you agree
+  with the change? Be critical and help me get this right. Cite each finding as
+  file:line. Use only git and file reads inside this repository. Do not edit files."
 - Set `<range>` to `<sha>..HEAD`, with `<sha>` from `git merge-base main HEAD`. On main,
   use `origin/main` in place of `main`.
+- Set `<git>` to `git rev-parse --path-format=absolute --git-common-dir`. Without it,
+  git fails in the agy sandbox in a worktree.
 - Run the review in the background. It can outlast the shell timeout.
-- For agy, check `agy usage` first, and run one review at a time. Split work that
-  `review:agy` calls too large into ranges: `mise run review:agy <sha>..<sha>`. End the
-  last range with `..HEAD`, which adds the uncommitted changes.
-- When `review:agy` returns no review, run it again with `--inline`. After a quota
-  error, read the reasoning in the transcript that it names, and verify each lead
-  against the code.
+- For agy, check `agy usage` first, and run one review at a time. Add to the prompt:
+  "Load no skills. Make at most 40 tool calls, then report what you have."
+- Split an agy review above 10 commits or 60 KB of diff into smaller ranges. Only the
+  last range, which ends at `HEAD`, mentions the uncommitted changes.
+- agy exits 0 with no output when a denied tool ends the run. Treat empty output as a
+  failed review, and read the cause in stderr before you run it again.
 
 ### Commit
 
