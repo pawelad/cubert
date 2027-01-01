@@ -267,3 +267,20 @@ def test_check_fails_on_a_drifted_shared_pin(
 def test_ansible_lint_with_a_string_core_pin_is_read_as_a_list() -> None:
     config = ANSIBLE % ', with = "jmespath==1.1.0, ansible-core==2.22.0"'
     assert check_required_tools.shared_pins(config) == []
+
+
+@pytest.mark.parametrize("pinned", [True, False])
+def test_fixing_shared_pins_ends_with_a_formatted_config(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, pinned: bool
+) -> None:
+    (tmp_path / ".config/mise").mkdir(parents=True)
+    (tmp_path / ".config/mise/required-tools").write_text("")
+    entries = ', with = ["ansible-core==2.22.0"]' if pinned else ""
+    (tmp_path / "mise.toml").write_text(ANSIBLE % entries)
+    monkeypatch.chdir(tmp_path)
+    calls: list[tuple[str, ...]] = []
+    monkeypatch.setattr(check_required_tools, "_mise", lambda *args: calls.append(args))
+    assert check_required_tools.main(["--fix-shared-pins"]) == 0
+    assert calls[-1][:4] == ("exec", "--", "dprint", "fmt")
+    assert calls[-1][-1] == "mise.toml"
+    assert ("config" in {call[0] for call in calls}) is not pinned

@@ -35,6 +35,8 @@ case "$1" in
   *) printf '%s\\n' "$*" >> "$CALLS" ;;
 esac
 """
+# A successful run ends with this call, because `mise use` joins a wrapped entry.
+FORMAT = "exec -- dprint fmt --allow-no-files mise.toml"
 CONFIG = '[tools]\nnode = "24.1.0"\nuv = "0.9.0"\n'
 
 
@@ -46,7 +48,7 @@ def run_task(
     dockerfile: str | None = None,
     **env: str,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
-    """Run the task and return the result and the calls.
+    """Run the task and return the result and the calls before the final format.
 
     A given Dockerfile turns on the Docker option.
     """
@@ -82,7 +84,10 @@ def run_task(
         text=True,
         check=False,
     )
-    return result, calls.read_text().splitlines()
+    logged = calls.read_text().splitlines()
+    if result.returncode == 0:
+        assert logged.pop() == FORMAT
+    return result, logged
 
 
 def test_upgrades_every_tool_without_upgrade_exclude(tmp_path: Path) -> None:

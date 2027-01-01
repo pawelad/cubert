@@ -73,7 +73,8 @@ usage = 'arg "[tools]..." help="Tools to upgrade"'
 run = '''
 # shellcheck disable=SC2086
 mise upgrade --bump --no-global ${usage_tools:-}
-dprint config update --config template/.config/dprint.json --yes
-dprint config update --yes \
-  --config "template/.config/[% if docker %]dprint-docker.json[% endif %]"
+# The age matches minimum_release_age, which covers only mise's own tools.
+for config in template/.config/dprint.json "template/.config/[% if docker %]dprint-docker.json[% endif %]"; do
+  dprint config update --yes --minimum-dependency-age P7D --config "$config"
+done
 '''

@@ -159,10 +159,9 @@ def shared_pins(config: str) -> list[tuple[str, str, list[str]]]:
 
 
 def fix_shared_pins(config: str) -> None:
-    """Rewrite each drifted shared pin with `mise config set`, keeping other entries."""
+    """Rewrite each drifted shared pin, keeping other entries, then format the file."""
     tools = tomllib.loads(config).get("tools", {})
-    drifted = shared_pins(config)
-    for tool, wanted, stale in drifted:
+    for tool, wanted, stale in shared_pins(config):
         # `mise config set --append` edits only a list.
         if isinstance(tools[tool].get("with"), str):
             sys.exit(f"{CONFIG}: write the `with` of {tool} as a list, then rerun.")
@@ -173,9 +172,8 @@ def fix_shared_pins(config: str) -> None:
         _mise("config", "set", "--file", str(CONFIG), "--append", key, wanted)
         # mise.lock records the option, and `mise install --locked` in CI checks it.
         _mise("install", tool)
-    if drifted:
-        # `mise config set` spaces an inline table in a way that dprint rejects.
-        _mise("exec", "--", "dprint", "fmt", str(CONFIG))
+    # Each mise edit joins a wrapped entry, and setup and upgrade edit before this runs.
+    _mise("exec", "--", "dprint", "fmt", "--allow-no-files", str(CONFIG))
 
 
 def _mise(*args: str) -> None:
@@ -194,7 +192,7 @@ def main(args: list[str]) -> int:
     """Print each tool that `mise.toml` lacks or has too old. `--names` prints fixes.
 
     `--channels` prints `name channel version` for each pinned channel tool.
-    `--fix-shared-pins` rewrites each drifted shared pin through `mise config set`.
+    `--fix-shared-pins` rewrites each drifted shared pin, then formats `mise.toml`.
 
     A fix is a mise request, and a missing tool's minimum follows it as `>=version`.
     """
