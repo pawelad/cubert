@@ -600,10 +600,6 @@ enabled features). `hk.pkl` amends `cubert.pkl`:
   }
   ```
 
-In Cubert, change the hk package pins in `template/.config/hk/base.pkl` and
-`template/.config/hk/cubert.pkl.jinja` together. Projects receive those files as
-`.config/hk/base.pkl` and `.config/hk/cubert.pkl`.
-
 The prose rules (American English, no em dashes, no emojis, no smart quotes) check
 Markdown and text files in full. In code and config files they check comment lines only,
 and a fixer rewrites only a comment. A string, an identifier or a config value can name
