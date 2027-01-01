@@ -78,8 +78,10 @@ def test_setup_pins_seeded_latest_tools_to_their_allowed_release(
 ) -> None:
     [requests] = run_setup(tmp_path, project, None)
 
-    assert "hk@2.99.0" in requests
+    assert "jq@1.0.0" in requests
     assert not [r for r in requests if r.endswith(("@latest", "@lts"))]
+    # The template seeds the hk release that its shared config needs.
+    assert not [r for r in requests if r.startswith("hk@")]
 
 
 def test_setup_keeps_a_tool_on_its_major(tmp_path: Path, project: Path) -> None:

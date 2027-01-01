@@ -6,8 +6,8 @@
 
 The template seeds `latest` (or `lts`), and the project's `mise run setup` pins it.
 A tool that the required list keeps on a line (`name@2`, `python@3.14`) seeds that.
-`check:repo` requires each seeded tool. The hk package and the hk minimum in the
-required list must match cubert's own hk tool.
+`check:repo` requires each seeded tool. The hk seed, the hk package and the hk minimum
+in the required list must match cubert's own hk tool.
 Dependabot skips `.jinja` workflows, so their actions must match the versions in the
 template workflows that it bumps. Template workflows name tags, which the project's
 `actions.lock` locks.
@@ -85,6 +85,9 @@ def tool_failures(root: Path) -> list[str]:
     seeded = template_tools((root / TEMPLATE_TOOLS).read_text())
     required_text = (root / REQUIRED_TOOLS).read_text()
     lines = required_lines(required_text)
+    # The shared config imports one hk release. As `latest`, one badly signed hk release
+    # would stop the setup of every new project.
+    lines["hk"] = tomllib.loads((root / "mise.toml").read_text())["tools"]["hk"]
     for name, version in seeded.items():
         wanted = lines.get(name, "latest")
         if version != wanted and (name in lines or version not in UNPINNED):

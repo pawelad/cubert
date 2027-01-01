@@ -100,9 +100,10 @@ What an update does to a missing or removed file:
   `audit:links` and gh-actions-lock in `setup` use the `gh` token too.
 - A new project's `mise.toml` seeds `latest` (`lts` for Node). The first
   `mise run setup` pins each one to the newest release that `minimum_release_age`
-  allows, so cubert holds no tool versions except the two Python lines. To add a tool,
-  add `<tool> = "latest"` to `[tools]` and run `mise run setup`. `mise use --pin <tool>`
-  can pick an installed release that the cutoff hides, then fail to lock it.
+  allows, so cubert holds no tool versions except the two Python lines and hk. The hk
+  seed is the release that `.config/hk/base.pkl` imports. To add a tool, add
+  `<tool> = "latest"` to `[tools]` and run `mise run setup`. `mise use --pin <tool>` can
+  pick an installed release that the cutoff hides, then fail to lock it.
 - The `pins` check requires each request to match its version in `mise.lock`. A dotted
   prefix such as `node = "24.22"` fails when it locks `24.22.2`. A templated request,
   such as one that runs `cat VERSION`, fails too: the lock cannot verify it. Write the

@@ -15,7 +15,7 @@ def failures_in(tmp_path: Path, files: dict[str, str]) -> list[str]:
     """Run the check on a minimal repository, with `files` added or replaced."""
     base = {
         "mise.toml": '[tools]\nhk = "2.11.1"\n',
-        "template/mise.toml.jinja": '[tools]\nhk = "latest"\n',
+        "template/mise.toml.jinja": '[tools]\nhk = "2.11.1"\n',
         "template/.config/hk/base.pkl": "",
         "template/.config/hk/cubert.pkl.jinja": "",
         "hk.pkl": "",
@@ -42,7 +42,7 @@ def test_minimal_repository_passes(tmp_path: Path) -> None:
 def test_exact_seed_fails(tmp_path: Path) -> None:
     files = {
         "template/mise.toml.jinja": (
-            '[tools]\nhk = "latest"\njq = "1.8.2"\nnode = "lts"\n'
+            '[tools]\nhk = "2.11.1"\njq = "1.8.2"\nnode = "lts"\n'
         ),
         "template/.config/mise/required-tools.jinja": "hk>=2.11.1\njq\nnode\n",
     }
@@ -54,7 +54,7 @@ def test_seed_must_match_the_required_major(
     tmp_path: Path, seed: str, failures: int
 ) -> None:
     files = {
-        "template/mise.toml.jinja": f'[tools]\nhk = "latest"\njq = "{seed}"\n',
+        "template/mise.toml.jinja": f'[tools]\nhk = "2.11.1"\njq = "{seed}"\n',
         "template/.config/mise/required-tools.jinja": "hk>=2.11.1\njq@2\n",
     }
     assert len(failures_in(tmp_path, files)) == failures
@@ -65,10 +65,18 @@ def test_seed_must_match_the_required_line(
     tmp_path: Path, seed: str, failures: int
 ) -> None:
     files = {
-        "template/mise.toml.jinja": f'[tools]\nhk = "latest"\npython = "{seed}"\n',
+        "template/mise.toml.jinja": f'[tools]\nhk = "2.11.1"\npython = "{seed}"\n',
         "template/.config/mise/required-tools.jinja": "hk>=2.11.1\npython@3.14\n",
     }
     assert len(failures_in(tmp_path, files)) == failures
+
+
+@pytest.mark.parametrize("seed", ["latest", "2.10.0"])
+def test_hk_seed_must_match_the_hk_tool(tmp_path: Path, seed: str) -> None:
+    files = {"template/mise.toml.jinja": f'[tools]\nhk = "{seed}"\n'}
+    assert failures_in(tmp_path, files) == [
+        f"template/mise.toml.jinja: seed hk = \"2.11.1\", not '{seed}'"
+    ]
 
 
 def test_required_tools_read_every_feature_block() -> None:
@@ -77,7 +85,7 @@ def test_required_tools_read_every_feature_block() -> None:
 
 
 def test_seeded_tool_must_be_required(tmp_path: Path) -> None:
-    files = {"template/mise.toml.jinja": '[tools]\nhk = "latest"\njq = "latest"\n'}
+    files = {"template/mise.toml.jinja": '[tools]\nhk = "2.11.1"\njq = "latest"\n'}
     assert len(failures_in(tmp_path, files)) == 1
 
 
@@ -162,7 +170,8 @@ def test_inline_tool_options_keep_the_seeded_version_visible() -> None:
 def test_inline_tool_options_do_not_hide_an_exact_seed(tmp_path: Path) -> None:
     files = {
         "template/mise.toml.jinja": (
-            '[tools]\nhk = { version = "2.11.1", python = "3.14" }\n'
+            '[tools]\nhk = "2.11.1"\njq = { version = "1.8.2", python = "3.14" }\n'
         ),
+        "template/.config/mise/required-tools.jinja": "hk>=2.11.1\njq\n",
     }
     assert len(failures_in(tmp_path, files)) == 1

@@ -166,9 +166,9 @@ them. These tests read the template itself:
 
 - `mise run upgrade` bumps cubert's own tools and the template's dprint plugins.
 - After an hk bump, change the hk package version in `template/.config/hk/base.pkl` and
-  `cubert.pkl.jinja`, and the `hk>=` minimum in
-  `template/.config/mise/required-tools.jinja`. The `template-versions` hk step fails
-  until they match.
+  `cubert.pkl.jinja`, the `hk` seed in `template/mise.toml.jinja`, and the `hk>=`
+  minimum in `template/.config/mise/required-tools.jinja`. The `template-versions` hk
+  step fails until they match.
 - After an hk bump, compare `smartQuote` in `template/.config/hk/base.pkl` with the
   characters in hk's `src/cli/util/fix_smart_quotes.rs`. The comment fixer copies them.
 - After an hk bump, compare the `betterleaks` step's `check` in
