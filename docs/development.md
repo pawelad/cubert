@@ -127,7 +127,8 @@ template, so wrap template lines the way dprint would, at 88 columns.
   mise is newer, they run the pinned one from `~/.cache/cubert`.
 - Each render pins the newest tool releases, so upstream breakage shows up here first.
 - Parallel renders can exceed GitHub's limit for calls without a token. Set the mise
-  credential command from [conventions.md](../template/docs/conventions.md#tools) first.
+  credential command from
+  [conventions.md](../template/docs/conventions.md#github-api-limits) first.
 - A render retries once after 60 seconds for a mise provenance failure or GitHub release
   download HTTP 403. The first log stays next to it as `<name>.log.first`.
 - Failed CI e2e jobs upload their full logs, including retry logs, for three days.
