@@ -23,7 +23,7 @@ pin() {
       "$request" | */*) ;;
       *) tool="${request%@*}" version="${request##*@}" ;;
     esac
-    # A bare number is a major, such as jactionlint@2.
+    # A bare number is a major, such as jq@1.
     if [[ "$version" =~ ^[0-9]+$ ]]; then channel=true; else channel=false; fi
     case "$channel:$version" in
       true:* | false: | false:latest | false:lts)

@@ -125,19 +125,15 @@ def test_channels_mode_prints_each_pinned_channel_tool(
 
 
 def test_a_major_works_as_a_channel() -> None:
-    required = "jactionlint@2\njq\n"
-    pinned = '[tools]\njactionlint = "2.5.0"\njq = "1.8.2"\n'
+    required = "demo@2\njq\n"
+    pinned = '[tools]\ndemo = "2.5.0"\njq = "1.8.2"\n'
     assert check_required_tools.missing(required, pinned) == []
-    assert check_required_tools.channels(required, pinned) == [
-        ("jactionlint", "2", "2.5.0")
-    ]
+    assert check_required_tools.channels(required, pinned) == [("demo", "2", "2.5.0")]
 
 
 def test_a_seeded_major_is_unpinned_only_for_its_own_tool() -> None:
-    config = '[tools]\njactionlint = "2"\njq = "1"\n'
-    assert check_required_tools.unpinned(config, "jactionlint@2\njq\n") == [
-        "jactionlint@2"
-    ]
+    config = '[tools]\ndemo = "2"\njq = "1"\n'
+    assert check_required_tools.unpinned(config, "demo@2\njq\n") == ["demo@2"]
 
 
 def test_channel_is_not_part_of_the_tool_name() -> None:

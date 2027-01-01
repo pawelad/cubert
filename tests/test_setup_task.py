@@ -83,13 +83,14 @@ def test_setup_pins_seeded_latest_tools_to_their_allowed_release(
 
 
 def test_setup_keeps_a_tool_on_its_major(tmp_path: Path, project: Path) -> None:
-    [seeded] = run_setup(tmp_path, project, None)
-    (tmp_path / "calls").unlink()
+    with (project / ".config/mise/required-tools").open("a") as file:
+        file.write("demo@2\n")
+    seeded = run_setup(tmp_path, project, '[tools]\nuv = "1.0.0"\ndemo = "2"\n')
     added = run_setup(tmp_path, project, '[tools]\nuv = "1.0.0"\n')[-1]
 
-    assert "jactionlint@1.0.0" in seeded
-    assert "jactionlint@1.0.0" in added
-    assert "latest jactionlint@2" in (tmp_path / "calls").read_text().splitlines()
+    assert "demo@1.0.0" in [request for call in seeded for request in call]
+    assert "demo@1.0.0" in added
+    assert "latest demo@2" in (tmp_path / "calls").read_text().splitlines()
 
 
 def test_setup_pins_added_tools_with_their_options_and_scopes(

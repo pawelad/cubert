@@ -5,7 +5,7 @@
 
 # The one mise pin: CI installs exactly this release, and an older local mise stops
 # with upgrade instructions. Bump it by hand, to a release that Homebrew ships.
-min_version = "2026.11.6"
+min_version = "2026.12.15"
 
 [settings]
 lockfile = true

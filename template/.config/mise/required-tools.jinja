@@ -6,12 +6,11 @@
 # shared config.
 # `[python=3.14]` selects a private runtime; setup repairs a missing selector.
 # Other `[key=value]` options, such as `bin`, go into the entry that setup adds.
+arbitre
 # betterleaks 2 renamed the scan command and its flags.
 betterleaks>=2.0.3
 dprint
 hk>=2.18.0
-# jactionlint 3 has a new name and signer, which mise before 2026.12.13 rejects.
-jactionlint@2
 jq
 lychee
 [% if docker or typescript or openspec != 'none' %]

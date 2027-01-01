@@ -41,11 +41,11 @@ local skipAllowed = "| grep -vE -- '\(allowLine)'"
 
 steps {
   // `correctness` runs actionlint's checks only: zizmor owns the security rules.
-  // TODO: revisit dropping zizmor for the jactionlint default profile once jactionlint matures.
-  ["jactionlint"] = (Builtins.jactionlint) {
-    check { command { argv = List("jactionlint", "--profile", "correctness", "--format", "gcc", "{{files}}") } }
-    check_diff { command { argv = List("hk", "util", "sarif-diff", "--", "jactionlint", "--profile", "correctness", "--format", "sarif", "{{files}}") } }
-    fix { command { argv = List("jactionlint", "--profile", "correctness", "--fix", "{{files}}") } }
+  // TODO: revisit dropping zizmor for the arbitre default profile once arbitre matures.
+  ["arbitre"] = (Builtins.arbitre) {
+    check { command { argv = List("arbitre", "--profile", "correctness", "--format", "gcc", "{{files}}") } }
+    check_diff { command { argv = List("hk", "util", "sarif-diff", "--", "arbitre", "--profile", "correctness", "--format", "sarif", "{{files}}") } }
+    fix { command { argv = List("arbitre", "--profile", "correctness", "--fix", "{{files}}") } }
     env {
       ["SHELLCHECK_OPTS"] = "--exclude=SC1090 --exclude=SC2046 --exclude=SC2086 --exclude=SC2129"
     }

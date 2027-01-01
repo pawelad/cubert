@@ -77,8 +77,8 @@ What an update does to a missing or removed file:
   the same action by tag, as `cubert-check.yml` does, then has two lockfile entries for
   it. Both hold the same commit.
 - zizmor enforces the pins and accepts a tag that the lockfile covers. It also audits
-  workflows for injection and credential leaks. jactionlint checks workflow syntax, with
-  its `correctness` profile, so the two tools never report the same finding.
+  workflows for injection and credential leaks. arbitre checks workflow syntax, with its
+  `correctness` profile, so the two tools never report the same finding.
 - An action or reusable workflow in the same repository uses `$/`, such as
   `uses: "$/.github/actions/setup-mise"`. Unlike `./`, it always loads the running
   commit, never a file that an earlier step wrote.
@@ -87,12 +87,11 @@ What an update does to a missing or removed file:
   `mise settings set github.credential_command "gh auth token"` once per machine. mise
   ignores this setting in a project's config. `audit:actions`, `audit:actions-lock`,
   `audit:links` and gh-actions-lock in `setup` use the `gh` token too.
-- A new project's `mise.toml` seeds `latest` (`lts` for Node, `2` for jactionlint). The
-  first `mise run setup` pins each one to the newest release that `minimum_release_age`
-  allows, so cubert holds no tool versions except that Python line and that major. To
-  add a tool, add `<tool> = "latest"` to `[tools]` and run `mise run setup`.
-  `mise use --pin <tool>` can pick an installed release that the cutoff hides, then fail
-  to lock it.
+- A new project's `mise.toml` seeds `latest` (`lts` for Node). The first
+  `mise run setup` pins each one to the newest release that `minimum_release_age`
+  allows, so cubert holds no tool versions except that Python line. To add a tool, add
+  `<tool> = "latest"` to `[tools]` and run `mise run setup`. `mise use --pin <tool>` can
+  pick an installed release that the cutoff hides, then fail to lock it.
 - The `pins` check requires each request to match its version in `mise.lock`. A dotted
   prefix such as `node = "24.22"` fails when it locks `24.22.2`. A templated request,
   such as one that reads `.python-version`, fails too: the lock cannot verify it. Write
@@ -875,8 +874,8 @@ Notes:
   then, with the Docker option, the Dockerfile `ARG <TOOL>_VERSION` defaults that copy
   them.
 - A tool that `.config/mise/required-tools` adds from a channel, such as `node@lts` or
-  `jactionlint@2`, stays on that channel. The task pins it to `mise latest node@lts`,
-  not to the newest major. A pin newer than the channel stays.
+  `jq@1`, stays on that channel. The task pins it to `mise latest node@lts`, not to the
+  newest major. A pin newer than the channel stays.
 - To keep a tool at its version, list it in `UPGRADE_EXCLUDE` under `[env]` in
   `mise.toml`, such as `UPGRADE_EXCLUDE = "caddy"` when it must match a server's
   release. Separate names with spaces. A name that no project mise config requests fails
@@ -928,9 +927,9 @@ hk cannot load the shared config, so setup raises the pin to the minimum and the
 names the tool when it is too old. Other pins above the minimum stay as they are. Setup
 adds a missing tool at its newest allowed release, or at the minimum when that is newer.
 A line such as `node@lts` adds a missing tool from that channel, as a new project seeds
-it, and `mise run upgrade` keeps it there. A major works the same way, such as
-`jactionlint@2`. A selector such as `yamllint[python=3.14]` also repairs the tool's
-private runtime without changing its configured version. Other options, such as
+it, and `mise run upgrade` keeps it there. A major works the same way, such as `jq@1`. A
+selector such as `yamllint[python=3.14]` also repairs the tool's private runtime without
+changing its configured version. Other options, such as
 `github:github/gh-actions-lock[bin=gh-actions-lock]`, go into the entry that setup adds.
 `setup` preserves other inline tool options.
 

@@ -11,7 +11,7 @@ ignore: |
 
 rules:
   # A composite action's SHA pin with its version comment cannot fit 88 columns. A
-  # workflow step's `run` script and expressions often cannot either. jactionlint checks
+  # workflow step's `run` script and expressions often cannot either. arbitre checks
   # these files instead.
   line-length:
     max: 88

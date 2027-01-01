@@ -12,7 +12,7 @@ so a fix lands once in cubert and reaches each project with `mise run template:u
 | Tools, tasks | [mise] pins every tool and runs every task, locally and in CI. A new project starts with releases at least 7 days old.                          |
 | Git hooks    | [hk] runs formatting, linting, pinned versions, prose rules and Conventional Commits.                                                           |
 | Formatting   | [dprint] formats Markdown, TOML, JSON and YAML.                                                                                                 |
-| Linting      | [yamllint], [ShellCheck], [shfmt], [jactionlint] and [zizmor] check YAML, shell and GitHub Actions.                                             |
+| Linting      | [yamllint], [ShellCheck], [shfmt], [arbitre] and [zizmor] check YAML, shell and GitHub Actions.                                                 |
 | Hygiene      | [typos] checks spelling, [betterleaks] scans for secrets and [lychee] checks links offline, all in the git hooks.                               |
 | Audits       | `mise run audit` and a weekly CI job: [osv-scanner] for `uv.lock` and `bun.lock`, zizmor online audits, locked action commits and online links. |
 | Agents       | An `AGENTS.md` with shared rules for coding agents, and a section for project rules.                                                            |
@@ -96,6 +96,7 @@ Developed and maintained by [Paweł Adamczak][author].
 Released under the [Mozilla Public License 2.0][license].
 
 [ansible]: https://docs.ansible.com/
+[arbitre]: https://github.com/jdx/arbitre
 [author]: https://pawelad.me/
 [betterleaks]: https://github.com/betterleaks/betterleaks
 [bun]: https://bun.sh/
@@ -106,7 +107,6 @@ Released under the [Mozilla Public License 2.0][license].
 [gh-actions-lock]: https://github.com/github/gh-actions-lock
 [git-cliff]: https://git-cliff.org/
 [hk]: https://hk.jdx.dev/
-[jactionlint]: https://github.com/jdx/jactionlint
 [license]: ./LICENSE
 [lychee]: https://lychee.cli.rs/
 [mise]: https://mise.jdx.dev/

@@ -13,3 +13,7 @@ extend-ignore-re = [
   # Base64 in a PEM block, such as a certificate, holds random words.
   "(?s)-----BEGIN [A-Z0-9 ]+-----.*?-----END [A-Z0-9 ]+-----",
 ]
+
+[default.extend-words]
+# The workflow linter, which typos reads as "arbiter".
+arbitre = "arbitre"

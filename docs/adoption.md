@@ -150,7 +150,7 @@ the files each commit touches, then rebase onto `main`:
    ```bash
    #!/usr/bin/env bash
    # Rebase exec: reformat only the files this commit touches, then amend.
-   # No -e: a fixer that also lints, such as jactionlint, can exit non-zero.
+   # No -e: a fixer that also lints, such as arbitre, can exit non-zero.
    set -uo pipefail
    export GIT_LITERAL_PATHSPECS=1
    mise run format --all >/dev/null
