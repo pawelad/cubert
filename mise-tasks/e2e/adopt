@@ -149,7 +149,7 @@ YAML
   # Longer than the shared 88 columns, so only the project's yamllint rule passes it.
   printf -- '---\nnote: "%s"\n' "$(printf 'x%.0s' {1..100})" >apps/backend/settings.yaml
   # The project's hk.pkl before adoption. It does not know cubert.
-  printf 'amends "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Config.pkl"\n' >hk.pkl
+  printf 'amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"\n' >hk.pkl
   commit_existing
 
   snapshot

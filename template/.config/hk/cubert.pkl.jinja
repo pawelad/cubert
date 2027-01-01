@@ -2,7 +2,7 @@
 // This file adds the steps for the features that the project enabled in Copier.
 amends "base.pkl"
 [% if python or typescript or docker or opentofu %]
-import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl" as builtins
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl" as builtins
 [% endif %]
 [% if ansible %]
 // mise puts only ansible-lint's install bin/ on PATH. ansible-lint then adds its venv's

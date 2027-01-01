@@ -4,7 +4,7 @@
 [tools]
 betterleaks = "2.0.3"
 dprint = "0.64.3"
-hk = "2.11.1"
+hk = "2.18.0"
 jactionlint = "2.5.0"
 jq = "1.8.2"
 lychee = "0.24.2"

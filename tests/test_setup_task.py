@@ -16,13 +16,13 @@ pytestmark = pytest.mark.skipif(
     reason="needs copier and uv on PATH",
 )
 
-# `mise latest` applies the cutoff. hk 2.12.0 stands in for the newest allowed release,
+# `mise latest` applies the cutoff. hk 2.99.0 stands in for the newest allowed release,
 # and young-tool has no release that old.
 STUB_MISE = """#!/bin/sh
 printf '%s\\n' "$*" >> "$CALLS"
 case "$1" in
   latest)
-    case "$2" in hk*) echo 2.12.0 ;; young-tool*) exit 1 ;; *) echo 1.0.0 ;; esac ;;
+    case "$2" in hk*) echo 2.99.0 ;; young-tool*) exit 1 ;; *) echo 1.0.0 ;; esac ;;
 esac
 """
 
@@ -78,7 +78,7 @@ def test_setup_pins_seeded_latest_tools_to_their_allowed_release(
 ) -> None:
     [requests] = run_setup(tmp_path, project, None)
 
-    assert "hk@2.12.0" in requests
+    assert "hk@2.99.0" in requests
     assert not [r for r in requests if r.endswith(("@latest", "@lts"))]
 
 
@@ -98,7 +98,7 @@ def test_setup_pins_added_tools_with_their_options_and_scopes(
     requests = run_setup(tmp_path, project, '[tools]\nuv = "1.0.0"\n')
 
     added = requests[-1]
-    assert "hk@2.12.0" in added
+    assert "hk@2.99.0" in added
     assert "node@1.0.0" in added
     assert "yamllint[python=3.14]@1.0.0" in added
     assert "npm:@fission-ai/openspec@1.0.0" in added
@@ -112,7 +112,7 @@ def test_setup_raises_an_added_tool_to_its_minimum(
 
     added = requests[-1]
     assert "fnox@1.50.0" in added
-    assert "hk@2.12.0" in added
+    assert "hk@2.99.0" in added
 
 
 def test_setup_raises_a_seeded_tool_to_its_minimum_in_one_pass(

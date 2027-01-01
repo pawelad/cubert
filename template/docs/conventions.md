@@ -528,8 +528,10 @@ enabled features). `hk.pkl` amends `cubert.pkl`:
   shared step replaces that step whole, with no warning. Pick a name of your own.
 - Import the hk builtins under a name of your own:
   `import "package://.../Builtins.pkl" as hkb`. hk's evaluator cannot resolve a second
-  import named `Builtins`, and `base.pkl` already has one.
-- hk 2.11.1 rejects a `Group` in `steps`. Give each step its own `dir` instead.
+  import named `Builtins`, and `base.pkl` already has one. Use the hk version that
+  `base.pkl` imports. Any other one fails with
+  `` Expected value of type `Step | Group` ``, so bump yours after an update that raises
+  the `hk` minimum.
 - Run a command before a shared step with a step of your own and `depends`. Expo route
   types, for example, must exist before `tsc`:
 
@@ -921,7 +923,7 @@ cubert now covers.
 An update cannot add a tool to the project-owned `mise.toml`.
 `.config/mise/required-tools` lists the tools that the shared steps and tasks call.
 `mise run setup` adds each missing one to `mise.toml`, pinned. The `required-tools` hk
-step fails until it does. A line such as `hk>=2.11.1` sets a minimum version: an older
+step fails until it does. A line such as `hk>=2.18.0` sets a minimum version: an older
 hk cannot load the shared config, so setup raises the pin to the minimum and the step
 names the tool when it is too old. Other pins above the minimum stay as they are. Setup
 adds a missing tool at its newest allowed release, or at the minimum when that is newer.

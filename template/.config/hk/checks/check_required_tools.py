@@ -5,7 +5,7 @@
 """Fail when `mise.toml` lacks a tool, or has one too old, for the shared hk steps.
 
 A template update can add a tool or raise its minimum in `.config/mise/required-tools`
-(`hk>=2.11.1`), but it cannot change the project-owned `mise.toml`.
+(`hk>=2.18.0`), but it cannot change the project-owned `mise.toml`.
 """
 
 from __future__ import annotations

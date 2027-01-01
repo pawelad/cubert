@@ -1,6 +1,6 @@
 // Template-owned: edit in cubert, not in a project. Project steps go in `hk.pkl`.
-amends "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl"
 // hk's evaluator lets a project `local frozen` hide this import, so it has its own name.
 import "frozen.pkl" as cubertFrozen
 // A project lists its own frozen paths in a root `hk-frozen.pkl`. hk caches the config

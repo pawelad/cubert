@@ -1,18 +1,21 @@
 // cubert follows its own template: `.config/hk` links to `template/.config/hk`.
 amends ".config/hk/base.pkl"
 
-import "package://github.com/jdx/hk/releases/download/v2.11.1/hk@2.11.1#/Builtins.pkl" as builtins
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl" as builtins
 
 // cubert's mise.toml holds its own tools, not a project's.
 skip_steps = List("required-tools")
 
 steps {
-  // The template's Python steps, for the scripts that cubert tests and ships.
+  // The template's Python steps, for the scripts that cubert tests and ships. hk reads the
+  // shebang of a `.jinja` task too, but ruff cannot parse one before the render.
   ["ruff"] = (builtins.ruff) {
+    exclude = List("**/*.jinja")
     // --quiet keeps the findings and drops "All checks passed!" from a clean run.
     check = "ruff check --quiet --force-exclude {{files}}"
   }
   ["ruff-format"] = (builtins.ruff_format) {
+    exclude = List("**/*.jinja")
     depends = "ruff"
   }
   // ansible-lint loads jinja_syntax.py from its own mise env, which has `ansiblelint`.
