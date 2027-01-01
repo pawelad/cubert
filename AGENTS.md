@@ -86,6 +86,15 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
   with the change? Be critical and help me get this right. Cite each finding as
   file:line. Do not edit files."
 - Run the review in the background. It can outlast the shell timeout.
+- For agy, check `agy usage` first, and run one review at a time. A review that hits the
+  quota returns nothing.
+- Give one agy review at most 10 commits and 60 KB of `git diff`. Split a larger range
+  into several runs. Each turn sends the whole conversation again.
+- For agy, add this to the prompt: "Make at most 40 tool calls, then report what you
+  have."
+- After a quota error, read the reasoning in
+  `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl`.
+  Verify each lead against the code.
 - Do not pass `--mode plan` to agy. Headless plan mode denies every shell command.
 - For agy, add this to the prompt: "Use only git and file reads inside this repository.
   Do not search the web, open URLs, stop background tasks or run commands outside the
