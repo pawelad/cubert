@@ -760,7 +760,9 @@ how many CI minutes a project spends, so each project sets its own.
   when a tracked `ansible.cfg` sets `vault_password_file`. Ansible then works without
   the real file. A check that decrypts a value still fails.
 - The `Check` job caches mise's tools, the OpenTofu providers and the Ansible
-  collections from `requirements.yml`.
+  collections from `requirements.yml`. It installs and saves the collections before the
+  checks, so a failed check keeps the download. GitHub evicts a cache that no run read
+  for 7 days.
 - `ci:check` runs `install` with `UV_LOCKED=1`, so a stale `uv.lock` fails CI. With
   `CI_CHECK_SKIP_INSTALL`, it runs `uv lock --check` on the root `uv.lock` instead. The
   checks and tests do not get `UV_LOCKED`, because uv warns on each `uv run` of a script
