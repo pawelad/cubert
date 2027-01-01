@@ -820,9 +820,10 @@ $ openspec update
 ```
 
 A new worktree links the agent dirs from the primary checkout, so it needs neither step.
-`openspec init` writes skills from the pinned CLI. Before you add another skill
-installer, check what it installs: some fetch the latest skills, not the version that
-`mise.toml` pins.
+`openspec init` writes skills from the pinned CLI. `skillsScope: "project"` in
+`openspec/config.yaml` keeps them in the clone, where OpenSpec 2.1 and later would
+install them globally. Before you add another skill installer, check what it installs:
+some fetch the latest skills, not the version that `mise.toml` pins.
 
 In a repository that publishes skills, `npx skills add ./ --list` also lists the skills
 in the agent dirs, such as OpenSpec's. A clone has no agent dirs, so

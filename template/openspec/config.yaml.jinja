@@ -2,6 +2,10 @@
 # A change can pick the other schema: `openspec new change <name> --schema <name>`.
 schema: "[[ openspec ]]"
 
+# The clone keeps the skills of the CLI that mise.toml pins. Global ones serve every
+# project, whatever version it pins.
+skillsScope: "project"
+
 # Wrapped: yamllint fails a line over 88 columns, and dprint keeps a block scalar.
 context: |
   [[ ("`" ~ project_name ~ "`: " ~ description) | wordwrap(86, break_long_words=False, break_on_hyphens=False, wrapstring="\n  ") ]]
