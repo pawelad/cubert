@@ -227,9 +227,12 @@ hook fails when the two drift.
 `ansible:install` installs exactly the collections that `<ansible_dir>/requirements.yml`
 pins, into `<ansible_dir>/collections`. Each pin needs an exact version, such as
 `version: "1.2.3"`. Pin each dependency of a pinned collection too, or the task stops
-and lists it with its version. The task skips the download when the installed set
-matches. It installs into a staging directory first, so a failed download keeps the old
-set. It removes a collection that is no longer pinned, and every installed one when
+and lists it. The task skips the download when the installed set matches. It tries
+Galaxy twice. Then it clones each collection from `github.com/ansible-collections`, at
+the tag that equals the pin, and prints the source that it used. A collection that
+GitHub does not host there fails, so a Galaxy outage still stops its download. The task
+installs into a staging directory first, so a failed download keeps the old set. It
+removes a collection that is no longer pinned, and every installed one when
 `requirements.yml` is gone. A collection with no `MANIFEST.json`, such as one in git,
 stays. Ansible must look in that directory first, so `ansible.cfg` needs
 `collections_path = ./collections` under `[defaults]`. The `ansible-collections` hook

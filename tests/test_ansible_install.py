@@ -33,27 +33,54 @@ echo "  python version = 3.14.0 (main) [Clang] ({sys.executable})"
 FAKE_CONFIG = """#!/bin/sh
 echo "COLLECTIONS_PATHS(ansible.cfg) = ['$FAKE_FIRST_PATH', '/elsewhere']"
 """
-# Installs each pin from requirements.yml as Galaxy lays it out, or fails midway.
+# Installs each pin from requirements.yml as Galaxy lays it out, or fails midway. Given
+# directories instead, it builds each one and resolves no dependency.
 FAKE_GALAXY = f"""#!{sys.executable}
 import json, os, pathlib, sys
 args = sys.argv[1:]
 with open(os.environ["GALAXY_CALLS"], "a") as log:
     log.write(json.dumps([args, os.environ.get("ANSIBLE_COLLECTIONS_PATH")]) + "\\n")
 root = pathlib.Path(args[args.index("-p") + 1]) / "ansible_collections"
-entries = json.loads(pathlib.Path("requirements.yml").read_text())["collections"]
-if os.environ.get("GALAXY_DEPENDENCY"):
+online = "-r" in args
+if online:
+    entries = json.loads(pathlib.Path("requirements.yml").read_text())["collections"]
+else:
+    sources = [pathlib.Path(a) for a in args if "/clones/" in a]
+    entries = [json.loads((s / "galaxy.yml").read_text()) for s in sources]
+fail = os.environ.get("GALAXY_FAIL")
+if fail == "once" and len(open(os.environ["GALAXY_CALLS"]).readlines()) > 1:
+    fail = None
+if online and os.environ.get("GALAXY_DEPENDENCY"):
     entries.append({{"name": os.environ["GALAXY_DEPENDENCY"], "version": "9.9.9"}})
 for entry in entries:
     namespace, name = entry["name"].split(".")
     (root / namespace / name).mkdir(parents=True)
-    if os.environ.get("GALAXY_FAIL"):
+    if online and fail:
         sys.exit("ERROR! Galaxy is unreachable")
     info = {{"namespace": namespace, "name": name, "version": entry["version"]}}
+    info["dependencies"] = entry.get("dependencies", {{}})
     manifest = {{"collection_info": info}}
     (root / namespace / name / "MANIFEST.json").write_text(json.dumps(manifest))
-    meta = root / f"{{entry['name']}}-{{entry['version']}}.info"
-    meta.mkdir()
-    (meta / "GALAXY.yml").write_text("")
+    if online:
+        meta = root / f"{{entry['name']}}-{{entry['version']}}.info"
+        meta.mkdir()
+        (meta / "GALAXY.yml").write_text("")
+"""
+# Clones a repository that GITHUB_REPOS holds: {repository: {tag: galaxy.yml}}.
+FAKE_GIT = f"""#!{sys.executable}
+import json, os, pathlib, sys
+args = sys.argv[1:]
+assert "clone" in args, args
+tag, url, dest = args[args.index("--branch") + 1], args[-2], pathlib.Path(args[-1])
+repos = json.loads(os.environ.get("GITHUB_REPOS", "{{}}"))
+owner, repo = url.rsplit("/", 1)
+assert owner == "https://github.com/ansible-collections", url
+if repo not in repos:
+    sys.exit("fatal: could not read Username for 'https://github.com'")
+if tag not in repos[repo]:
+    sys.exit(f"fatal: Remote branch {{tag}} not found in upstream origin")
+dest.mkdir(parents=True)
+(dest / "galaxy.yml").write_text(json.dumps(repos[repo][tag]))
 """
 
 
@@ -80,6 +107,8 @@ def tools(tmp_path: Path) -> Path:
         ("ansible", FAKE_ANSIBLE),
         ("ansible-config", FAKE_CONFIG),
         ("ansible-galaxy", FAKE_GALAXY),
+        ("git", FAKE_GIT),
+        ("sleep", "#!/bin/sh\n"),
     ]:
         if (bin_dir / name).exists():
             continue
@@ -136,6 +165,15 @@ def galaxy_calls(tmp_path: Path) -> list[list[object]]:
     if not log.exists():
         return []
     return [json.loads(line) for line in log.read_text().splitlines()]
+
+
+def github(*sources: tuple[str, str, str], **dependencies: str) -> str:
+    """Return GITHUB_REPOS for each (repository, collection, version)."""
+    repos = {}
+    for repo, collection, version in sources:
+        entry = {"name": collection, "version": version, "dependencies": dependencies}
+        repos[repo] = {version: entry}
+    return json.dumps(repos)
 
 
 def installed(project: Path) -> dict[str, str]:
@@ -200,6 +238,92 @@ def test_failed_download_keeps_the_installed_set(tmp_path: Path, project: Path) 
     assert "Galaxy is unreachable" in result.stderr
     assert installed(project) == {"demo.old": "1.0.0"}
     assert not (project / "ansible/collections/.staging").exists()
+
+
+def test_install_recovers_when_galaxy_fails_once(tmp_path: Path, project: Path) -> None:
+    pin(project, **{"demo.new": "2.0.0"})
+
+    result = run_task(tmp_path, project, GALAXY_FAIL="once")
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "downloaded the collections from Galaxy" in result.stdout
+    assert installed(project) == {"demo.new": "2.0.0"}
+    assert len(galaxy_calls(tmp_path)) == 2
+
+
+def test_install_clones_from_github_when_galaxy_is_down(
+    tmp_path: Path, project: Path
+) -> None:
+    renamed = "community.library_inventory_filtering"
+    pin(project, **{"demo.new": "2.0.0", f"{renamed}_v1": "1.1.5"})
+    install(project, "demo.old", "1.0.0")
+    repos = github(
+        ("demo.new", "demo.new", "2.0.0"), (renamed, f"{renamed}_v1", "1.1.5")
+    )
+
+    result = run_task(tmp_path, project, GALAXY_FAIL="1", GITHUB_REPOS=repos)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "downloaded the collections from GitHub" in result.stdout
+    assert installed(project) == {"demo.new": "2.0.0", f"{renamed}_v1": "1.1.5"}
+    assert not (project / "ansible/collections/.staging").exists()
+    *online, [offline, collections_path] = galaxy_calls(tmp_path)
+    assert len(online) == 2
+    assert isinstance(offline, list)
+    assert "--no-deps" in offline
+    assert str(collections_path).endswith("ansible/collections/.staging")
+
+
+@pytest.mark.parametrize("source", [("demo.other", "2.0.0"), ("demo.new", "1.9.0")])
+def test_missing_repository_or_tag_names_the_collection(
+    tmp_path: Path, project: Path, source: tuple[str, str]
+) -> None:
+    pin(project, **{"demo.new": "2.0.0"})
+    install(project, "demo.old", "1.0.0")
+    repo, tag = source
+
+    result = run_task(
+        tmp_path, project, GALAXY_FAIL="1", GITHUB_REPOS=github((repo, repo, tag))
+    )
+
+    assert result.returncode == 1
+    assert "the GitHub fallback failed for demo.new 2.0.0" in result.stderr
+    assert installed(project) == {"demo.old": "1.0.0"}
+    assert not (project / "ansible/collections/.staging").exists()
+
+
+def test_github_fallback_reports_an_unpinned_dependency(
+    tmp_path: Path, project: Path
+) -> None:
+    pin(project, **{"demo.new": "2.0.0"})
+    install(project, "demo.old", "1.0.0")
+    repos = github(("demo.new", "demo.new", "2.0.0"), **{"demo.dependency": ">=1.0.0"})
+
+    result = run_task(tmp_path, project, GALAXY_FAIL="1", GITHUB_REPOS=repos)
+
+    assert result.returncode == 2
+    assert "demo.dependency: demo.new needs >=1.0.0" in result.stderr
+    assert "dependencies included" in result.stderr
+    assert installed(project) == {"demo.old": "1.0.0"}
+
+
+def test_install_reports_both_sources_when_both_are_down(
+    tmp_path: Path, project: Path
+) -> None:
+    pin(project, **{"demo.new": "2.0.0"})
+    install(project, "demo.old", "1.0.0")
+    (tmp_path / "bin").mkdir()
+    git = tmp_path / "bin/git"
+    git.write_text("#!/bin/sh\necho 'fatal: unable to access GitHub' >&2\nexit 128\n")
+    git.chmod(0o755)
+
+    result = run_task(tmp_path, project, GALAXY_FAIL="1")
+
+    assert result.returncode == 1
+    assert "Galaxy is unreachable" in result.stderr
+    assert "unable to access GitHub" in result.stderr
+    assert "mise run ansible:install again later" in result.stderr
+    assert installed(project) == {"demo.old": "1.0.0"}
 
 
 def test_install_fails_when_ansible_looks_elsewhere_first(

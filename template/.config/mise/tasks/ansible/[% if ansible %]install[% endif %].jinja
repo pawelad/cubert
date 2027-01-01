@@ -52,14 +52,57 @@ fi
 # Exit 2: a pin or the setup is wrong, and a download cannot fix it.
 [ "$status" -eq 1 ] || "$check" .
 
-# A failed download or an unpinned dependency leaves the installed set alone. Galaxy
-# skips a pin that it finds in any configured path, so the staging directory is the
-# only one.
-rm -rf "$stage"
+# Galaxy skips a pin that it finds in any configured path, so the staging directory is
+# the only one.
+galaxy_install() {
+  ANSIBLE_COLLECTIONS_PATH="$PWD/$stage" ansible-galaxy collection install -p "$stage" "$@"
+}
+
+from_galaxy() {
+  rm -rf "$stage"
+  if galaxy_install -r requirements.yml; then return 0; fi
+  echo "ansible:install: Galaxy failed. Trying again in 10 seconds." >&2
+  sleep 10
+  rm -rf "$stage"
+  galaxy_install -r requirements.yml
+}
+
+# GitHub hosts the community collections, with a tag per version.
+from_github() {
+  local pins name version repo url clones=()
+  rm -rf "$stage"
+  pins="$("$check" --list-pins .)"
+  while read -r name version; do
+    case "$name" in
+      # Repositories that are not named after their collection.
+      community.library_inventory_filtering_v1) repo=community.library_inventory_filtering ;;
+      *) repo="$name" ;;
+    esac
+    url="https://github.com/ansible-collections/$repo"
+    # GitHub asks for a login when a repository does not exist.
+    if ! GIT_TERMINAL_PROMPT=0 git -c advice.detachedHead=false clone --quiet --depth 1 \
+      --branch "$version" "$url" "$stage/clones/$name"; then
+      echo "ansible:install: the GitHub fallback failed for $name $version: cannot clone $url at tag $version." >&2
+      echo "The installed collections did not change. Fix: check the pin, or run mise run ansible:install again later." >&2
+      exit 1
+    fi
+    clones+=("$stage/clones/$name")
+  done <<<"$pins"
+  # Dependency resolution asks Galaxy. The --staged check reports an unpinned dependency.
+  galaxy_install --no-deps "${clones[@]}"
+}
+
+# A failed download or an unpinned dependency leaves the installed set alone.
 trap 'rm -rf "$stage"' EXIT
-ANSIBLE_COLLECTIONS_PATH="$PWD/$stage" \
-  ansible-galaxy collection install -r requirements.yml -p "$stage"
+if from_galaxy; then
+  origin=Galaxy
+else
+  echo "ansible:install: Galaxy failed twice. Cloning the collections from GitHub." >&2
+  from_github
+  origin=GitHub
+fi
 "$check" --staged "$stage" .
+echo "ansible:install: downloaded the collections from $origin."
 
 remove_installed
 mkdir -p "$live"

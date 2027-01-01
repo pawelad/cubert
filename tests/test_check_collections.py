@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -64,6 +65,24 @@ def test_malformed_requirements_are_rejected(
 
     assert exit_info.value.code == check_collections.BROKEN
     assert message in capsys.readouterr().err
+
+
+def test_staged_check_ignores_a_pinned_or_installed_dependency(tmp_path: Path) -> None:
+    for name, dependencies in {
+        "user": {"demo.pinned": ">=1.0.0", "demo.extra": "*", "demo.absent": "*"},
+        "extra": {},
+    }.items():
+        path = tmp_path / "ansible_collections/demo" / name / "MANIFEST.json"
+        path.parent.mkdir(parents=True)
+        info = {"namespace": "demo", "name": name, "version": "1.0.0"}
+        path.write_text(
+            json.dumps({"collection_info": {**info, "dependencies": dependencies}})
+        )
+    pins = {"demo.user": "1.0.0", "demo.pinned": "2.0.0"}
+
+    assert check_collections.unpinned_dependencies(pins, tmp_path) == [
+        "demo.absent: demo.user needs *, not in requirements.yml"
+    ]
 
 
 def test_empty_requirements_pin_nothing() -> None:

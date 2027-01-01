@@ -10,8 +10,9 @@ project keeps in git has no MANIFEST.json, so the check skips it.
 
 `--staged <dir>` checks a fresh install before ansible:install swaps it in. There, a
 difference is a pin to fix, such as a dependency that requirements.yml does not pin.
+`--list-pins` prints each pin as `name version` and checks nothing.
 
-Usage: check_collections.py [--quiet] [--staged <dir>] <ansible dir>
+Usage: check_collections.py [--quiet | --list-pins] [--staged <dir>] <ansible dir>
 """
 
 from __future__ import annotations
@@ -21,13 +22,13 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 USAGE = __doc__.strip().splitlines()[-1]
 FIX = "Fix: mise run ansible:install"
 STAGED_FIX = (
-    "Fix: pin each collection that Galaxy installed in requirements.yml, dependencies"
-    " included, with the version shown."
+    "Fix: pin each listed collection in requirements.yml, dependencies included,"
+    " with an exact version."
 )
 # Exit 1 means the set differs, which ansible:install fixes. Exit 2 means it cannot.
 DIFFERS, BROKEN = 1, 2
@@ -102,13 +103,33 @@ def pinned(requirements: Path, data: object) -> dict[str, str]:
     return pins
 
 
-def installed(collections: Path) -> dict[str, str]:
-    """Return {name: version} from each installed collection's MANIFEST.json."""
-    found: dict[str, str] = {}
+def manifests(collections: Path) -> dict[str, dict[str, Any]]:
+    """Return {name: collection_info} from each installed collection's MANIFEST.json."""
+    found: dict[str, dict[str, Any]] = {}
     for manifest in sorted(collections.glob("ansible_collections/*/*/MANIFEST.json")):
         info = json.loads(manifest.read_text())["collection_info"]
-        found[f"{info['namespace']}.{info['name']}"] = info["version"]
+        found[f"{info['namespace']}.{info['name']}"] = info
     return found
+
+
+def installed(collections: Path) -> dict[str, str]:
+    """Return {name: version} for each installed collection."""
+    return {name: info["version"] for name, info in manifests(collections).items()}
+
+
+def unpinned_dependencies(pins: dict[str, str], collections: Path) -> list[str]:
+    """Return one line per dependency that is neither pinned nor installed.
+
+    An install with no dependency resolution leaves it out. `problems` reports one that
+    is installed.
+    """
+    found = manifests(collections)
+    return [
+        f"{dependency}: {name} needs {wanted}, not in requirements.yml"
+        for name, info in found.items()
+        for dependency, wanted in sorted((info.get("dependencies") or {}).items())
+        if dependency not in pins and dependency not in found
+    ]
 
 
 def problems(pins: dict[str, str], found: dict[str, str]) -> list[str]:
@@ -144,13 +165,20 @@ def parse(argv: list[str]) -> tuple[bool, Path | None, Path]:
 
 def main(argv: list[str]) -> int:
     """Return 0 when the installed set matches, DIFFERS or BROKEN otherwise."""
-    quiet, staged, base = parse(argv)
+    list_pins = "--list-pins" in argv
+    quiet, staged, base = parse([a for a in argv if a != "--list-pins"])
     requirements = base / "requirements.yml"
     pins = (
         pinned(requirements, load_yaml(requirements)) if requirements.is_file() else {}
     )
+    if list_pins:
+        for name, version in pins.items():
+            print(name, version)
+        return 0
     collections = staged or base / "collections"
     found = problems(pins, installed(collections))
+    if staged:
+        found += unpinned_dependencies(pins, collections)
     if found and not quiet:
         print(
             f"The collections in {collections} differ from {requirements}:",
