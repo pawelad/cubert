@@ -73,62 +73,23 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 
 - On "final review", ask which model reviews the work. Offer all options and skip. Put
   the other tool first. Antigravity lists Claude Code first. The options:
-  - Antigravity with Gemini:
-    `agy --model gemini-4-carbon-high --settings='<settings>' -p="<prompt>"`.
-  - Antigravity with Opus:
-    `agy --model claude-opus-5-5-high --settings='<settings>' -p="<prompt>"`.
+  - Antigravity with Gemini: `mise run review:agy`.
+  - Antigravity with Opus: `mise run review:agy --model claude-opus-5-5-high`.
   - Claude Code with Opus:
     `claude -p --model claude-opus-5-5 --effort high --permission-mode plan "<prompt>"`.
+- For Claude Code, use this prompt: "Review the work in this worktree: the commits in
+  <range> and any uncommitted changes. Did we miss anything? Can we do anything better?
+  Do you agree with the change? Be critical and help me get this right. Cite each
+  finding as file:line. Do not edit files."
 - Set `<range>` to `<sha>..HEAD`, with `<sha>` from `git merge-base main HEAD`. On main,
-  use `origin/main` in place of `main`. `git diff` then shows only this work.
-- Use this prompt: "Review the work in this worktree: the commits in <range> and any
-  uncommitted changes. Did we miss anything? Can we do anything better? Do you agree
-  with the change? Be critical and help me get this right. Cite each finding as
-  file:line. Do not edit files."
+  use `origin/main` in place of `main`.
 - Run the review in the background. It can outlast the shell timeout.
-- For agy, check `agy usage` first, and run one review at a time. A review that hits the
-  quota returns nothing.
-- Give one agy review at most 10 commits and 60 KB of `git diff`. Split a larger range
-  into several runs. Each turn sends the whole conversation again.
-- For agy, add this to the prompt: "Make at most 40 tool calls, then report what you
-  have."
-- After a quota error, read the reasoning in
-  `~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl`.
-  Verify each lead against the code.
-- Do not pass `--mode plan` to agy. Headless plan mode denies every shell command.
-- For agy, add this to the prompt: "Use only git and file reads inside this repository.
-  Do not search the web, open URLs, stop background tasks or run commands outside the
-  sandbox: a denied tool ends the review." No agy permission rule covers web search or
-  background tasks.
-- Run agy from the repository root with these `<settings>`. Set `<root>` to
-  `git rev-parse --show-toplevel`. Set `<git>` to
-  `git rev-parse --path-format=absolute --git-common-dir`, which a worktree needs.
-
-  ```json
-  {
-    "allowNonWorkspaceAccess": false,
-    "permissions": {
-      "allow": ["read_file(<git>)", "read_file(<root>/.git)"],
-      "deny": [
-        "write_file(*)",
-        "write_file(<root>)",
-        "command(mise)",
-        "command(git add)",
-        "command(git commit)",
-        "command(git rebase)",
-        "command(git restore)"
-      ]
-    }
-  }
-  ```
-
-- The agy settings stop file writes in the repository and file reads outside it.
-  `write_file(*)` covers the write tool, and `write_file(<root>)` covers the shell. They
-  do not stop shell reads, such as `cat`, or other commands that the user's agy
-  allowlist lets run outside the sandbox.
-- agy exits 0 when a denied tool ends the review. Treat "no output produced" as a failed
-  review. Run it again with the output of `git diff <sha>` and each untracked file in
-  the prompt, and add "You need no tools."
+- For agy, check `agy usage` first, and run one review at a time. Split work that
+  `review:agy` calls too large into ranges: `mise run review:agy <sha>..<sha>`. End the
+  last range with `..HEAD`, which adds the uncommitted changes.
+- When `review:agy` returns no review, run it again with `--inline`. After a quota
+  error, read the reasoning in the transcript that it names, and verify each lead
+  against the code.
 
 ### Commit
 

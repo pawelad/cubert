@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+#MISE description="Review commits with Antigravity (agy), which cannot write files in the repository"
+#USAGE arg "[range]" help="Commits to review, such as abc123..def456 (default: this branch's commits and the uncommitted changes)"
+#USAGE flag "--model <model>" default="gemini-4-carbon-high" help="agy model, such as claude-opus-5-5-high"
+#USAGE flag "--inline" help="Put the diff in the prompt, for when a denied tool ended the last review"
+set -euo pipefail
+
+fail() {
+  echo "review:agy: $*" >&2
+  exit 1
+}
+
+command -v agy >/dev/null || fail "agy is not installed. Install the Antigravity CLI first."
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+range="${usage_range:-}"
+if [ -z "$range" ]; then
+  main=main
+  if [ "$(git branch --show-current)" = main ]; then main=origin/main; fi
+  base="$(git merge-base "$main" HEAD)" || fail "no common commit with $main. Pass a range, such as abc123..HEAD."
+  range="$base..HEAD"
+fi
+case "$range" in
+  *...*) fail "write the range with two dots, such as abc123..HEAD" ;;
+  ?*..?*) ;;
+  *) fail "$range is not a range, such as abc123..HEAD" ;;
+esac
+commits="$(git rev-list --count "$range")" || fail "git cannot read the range $range"
+# A start that moved ahead since the branch began would show its own commits reversed.
+base="$(git merge-base "${range%%..*}" "${range##*..}")" || fail "the ends of $range share no commit"
+
+# A range that ends at HEAD also covers the uncommitted work on top of it.
+scope="the commits in $range"
+uncommitted=false
+if [ "${range##*..}" = HEAD ]; then
+  uncommitted=true
+  scope="$scope and any uncommitted changes"
+fi
+show_changes() {
+  local file
+  if [ "$uncommitted" = false ]; then
+    git diff "$base" "${range##*..}"
+    return
+  fi
+  git diff "$base"
+  # git diff leaves out untracked files. It exits 1 when it shows a difference.
+  git ls-files -z --others --exclude-standard | while IFS= read -r -d '' file; do
+    git diff --no-index -- /dev/null "$file" || true
+  done
+}
+diff="$(show_changes)"
+[ -n "$diff" ] || fail "nothing to review in $range"
+
+# Each turn sends the whole conversation again, so a large review hits the quota and
+# returns nothing.
+bytes="$(printf '%s' "$diff" | wc -c | tr -d ' ')"
+if [ "$commits" -gt 10 ] || [ "$bytes" -gt 60000 ]; then
+  fail "$range holds $commits commits and $((bytes / 1000)) KB of diff. One review takes 10 commits and 60 KB, so pass smaller ranges, one at a time."
+fi
+
+prompt="Review the work in this worktree: $scope. Did we miss anything? Can we do anything better? Do you agree with the change? Be critical and help me get this right. Cite each finding as file:line. Do not edit files."
+if [ "${usage_inline:-false}" = true ]; then
+  prompt="$prompt Do not call any tools: a denied tool ends the review. The diff:
+
+$diff"
+else
+  # No permission rule covers web search or background tasks, so only the prompt can.
+  prompt="$prompt Make at most 40 tool calls, then report what you have. Use only git and file reads inside this repository. Do not search the web, open URLs, stop background tasks or run commands outside the sandbox: a denied tool ends the review."
+fi
+
+# write_file(*) covers the write tool, and write_file(<root>) covers the shell sandbox.
+# The commands are ones that a user's own allowlist can let run outside it. A worktree
+# needs the read of the common .git directory.
+settings="$(jq -cn --arg root "$root" --arg git "$(git rev-parse --path-format=absolute --git-common-dir)" '{
+  allowNonWorkspaceAccess: false,
+  permissions: {
+    allow: ["read_file(\($git))", "read_file(\($root)/.git)"],
+    deny: [
+      "write_file(*)", "write_file(\($root))", "command(mise)", "command(git add)",
+      "command(git commit)", "command(git rebase)", "command(git restore)"
+    ]
+  }
+}')"
+
+out="$(mktemp "${TMPDIR:-/tmp}/review-agy.XXXXXX")"
+trap 'rm -f "$out"' EXIT
+echo "review:agy: ${usage_model:-gemini-4-carbon-high} reviews $scope" >&2
+# Not --mode plan: a headless plan denies every shell command.
+agy --model "${usage_model:-gemini-4-carbon-high}" --settings="$settings" -p="$prompt" </dev/null | tee "$out" \
+  || fail "agy failed. After a quota error, its reasoning is in the newest ~/.gemini/antigravity-cli/brain/<id>/.system_generated/logs/transcript_full.jsonl."
+# agy exits 0 when a denied tool ends the review.
+grep '[^[:space:]]' "$out" >/dev/null \
+  || fail "agy returned no review. If a denied tool ended it, run this again with --inline."

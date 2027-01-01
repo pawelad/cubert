@@ -162,6 +162,7 @@ path, so `check/repo` is `check:repo`:
 | `clean`              | Runs every `clean:*` task, `clean:worktree` among them                   |
 | `clean:worktree`     | Empties the worktrunk trash                                              |
 | `upgrade`            | Bumps the tools in `mise.toml`, and the files that copy their versions   |
+| `review:agy`         | Reviews this branch with Antigravity, which cannot write files           |
 | `hooks:install`      | Installs the hk hooks and the `post-checkout` worktree hook              |
 | `template:update`    | Updates the template-owned and merged files from cubert                  |
 | `template:check`     | Fails if a newer cubert version exists                                   |
@@ -337,6 +338,14 @@ ones that the `commit_parsers` skip. An empty list, the default, checks nothing.
 Worktrunk's commit prompt must name each area too, or its LLM guesses the scope. The
 `commit-prompt-areas` hk step fails until `template-append` in `.config/wt.toml` lists
 them, and prints the line to add.
+
+### Reviews
+
+`review:agy` reviews the commits since `main` and the uncommitted changes, or the range
+that you pass. It fails when agy returns no review, because agy itself exits 0 when a
+denied tool ends the run. Its settings stop file writes in the repository, and file
+reads outside it. They do not stop shell reads, such as `cat`, or other commands that
+your own agy allowlist lets run outside the sandbox.
 
 ### Operator credentials
 
