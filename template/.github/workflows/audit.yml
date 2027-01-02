@@ -15,8 +15,9 @@ on:
 permissions:
   contents: "read"
 
+# Per event: a push must not cancel a manual or scheduled run on the same branch.
 concurrency:
-  group: "${{ github.workflow }}-${{ github.ref }}"
+  group: "${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}"
   cancel-in-progress: true
 
 jobs:

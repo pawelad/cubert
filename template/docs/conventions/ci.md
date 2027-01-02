@@ -18,6 +18,9 @@ how many CI minutes a project spends, so each project sets its own.
 
 - Add project jobs to `ci.yml` or to another workflow. Path filters, draft rules,
   concurrency and a `workflow_call` trigger for a deploy gate go there too.
+- A workflow that calls `ci.yml` needs a `concurrency` group with another name. In a
+  called workflow, `github.workflow` is the caller's name, so an equal group cancels the
+  caller.
 - The weekly schedule is in `audit.yml`, so it does not start the CI jobs.
 - A caller sets `permissions`. A called workflow can only narrow them.
 - The `Check` job caches mise's tools, the OpenTofu providers and the Ansible
