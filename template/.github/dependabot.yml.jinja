@@ -1,5 +1,6 @@
 ---
 # Policy: monthly, with a cooldown that matches mise's minimum_release_age.
+# GitHub applies `semver-major-days` only to some ecosystems, such as uv and bun.
 # mise.toml has no Dependabot ecosystem: `mise run upgrade` bumps those tools.
 # Dependabot rejects a second entry for the same ecosystem and directory, so project
 # keys go in the shared entry, below its marker. The marker keeps updates from
@@ -23,7 +24,6 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 7
-      semver-major-days: 30
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci(deps)"
@@ -81,7 +81,6 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 7
-      semver-major-days: 30
     open-pull-requests-limit: 3
     commit-message:
       prefix: "build(deps)"
@@ -99,7 +98,6 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 7
-      semver-major-days: 30
     open-pull-requests-limit: 3
     commit-message:
       prefix: "build(deps)"
@@ -116,7 +114,6 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 7
-      semver-major-days: 30
     open-pull-requests-limit: 3
     commit-message:
       prefix: "build(deps)"

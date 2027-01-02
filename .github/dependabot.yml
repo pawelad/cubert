@@ -15,13 +15,16 @@ updates:
       interval: "monthly"
     cooldown:
       default-days: 7
-      semver-major-days: 30
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci(deps)"
     groups:
       actions:
         update-types: ["minor", "patch"]
+      # One pull request per action for all directories, so no copy lags behind.
+      major-actions:
+        update-types: ["major"]
+        group-by: "dependency-name"
 
   # pytest and mypy, pinned by uv.lock for cubert's own tests and type checks.
   - package-ecosystem: "uv"
