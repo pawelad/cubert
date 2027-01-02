@@ -26,4 +26,5 @@ jobs:
         env:
           # zizmor and gh-actions-lock need it for their online checks. lychee uses it to avoid rate limits.
           GITHUB_TOKEN: "${{ github.token }}"
-        run: "mise run audit"
+        # A new advisory must not hide what the other audits find.
+        run: "mise run --continue-on-error audit"
