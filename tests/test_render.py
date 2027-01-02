@@ -264,6 +264,15 @@ def test_repo_guard_finds_a_non_ascii_path_and_skips_a_deleted_file(
     assert "CLAUDE.md found: apps/CLAUDE.md." in result.stderr
 
 
+def test_long_description_wraps_in_agents_as_dprint_would(tmp_path: Path) -> None:
+    description = " ".join(["A long description that keeps going."] * 6)
+    project = render_template(tmp_path, description=description)
+    lines = (project / "AGENTS.md").read_text().splitlines()
+
+    assert all(len(line) <= 88 for line in lines[:6])
+    assert " ".join(lines[2 : lines.index("", 2)]) == f"`demo`: {description}"
+
+
 def test_vault_name_with_quotes_renders_valid_fnox_files(tmp_path: Path) -> None:
     project = render_template(
         tmp_path,
