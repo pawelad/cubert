@@ -49,9 +49,10 @@ escapes in most files. `copier.yml` sets these delimiters in `_envops`.
 - A feature's script keeps its `.py` suffix for ruff and mypy, so it goes in a
   conditional copy of its directory, such as `[% if docker %]checks[% endif %]/`.
 - Other conditional directories go in `_exclude` in `copier.yml`: dprint cannot exclude
-  a path that holds `[ ]`. `copier update` applies the new `_exclude` to the old render
-  too, so it never deletes a newly excluded path from a project. A conditional name does
-  not have this gap.
+  a path that holds `[ ]`. When an answer changes, `copier update` deletes the paths
+  that the answer now excludes. It applies a new release's `_exclude` to the old render
+  too, so it does not delete a path that only the new release excludes. A conditional
+  name does not have this gap.
 
 ### Markdown templates
 

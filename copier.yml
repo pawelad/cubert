@@ -17,7 +17,8 @@ _envops:
   lstrip_blocks: true
 
 # dprint cannot exclude a path that holds [ ], so these conditions stay out of names.
-# An update never deletes a newly excluded path, so feature files use conditional names.
+# An update does not delete a path that only a newer release excludes. So a file that a
+# release turns into a feature's file gets a conditional name.
 _exclude:
   - "copier.yml"
   - ".git"
@@ -63,17 +64,27 @@ _message_after_copy: |
 project_name:
   type: "str"
   help: "Project name, as the repository is named"
-  validator: "[% if not project_name %]Required[% endif %]"
+  validator: |
+    [% if not project_name | regex_search('^(?![.]{1,2}\\Z)[A-Za-z0-9._-]+\\Z') %]
+    Use ASCII letters, numbers, periods, underscores and hyphens, as GitHub does.
+    [% endif %]
 
 description:
   type: "str"
   help: "One-line description, a full sentence"
-  validator: "[% if not description %]Required[% endif %]"
+  validator: |
+    [% if not description or '\n' in description %]
+    Enter one line of text.
+    [% endif %]
 
 github_owner:
   type: "str"
   help: "GitHub user or organization that owns the repository"
   default: "pawelad"
+  validator: |
+    [% if not github_owner | regex_search('^[A-Za-z0-9-]+\\Z') %]
+    Use ASCII letters, numbers and hyphens, as GitHub does.
+    [% endif %]
 
 license:
   type: "str"
@@ -90,7 +101,7 @@ copyright_year:
   help: "Copyright year, the year of first publication"
   when: "[[ license == 'ARR' ]]"
   validator: |
-    [% if not copyright_year | regex_search('^[0-9]{4}$') %]
+    [% if not copyright_year | regex_search('^[0-9]{4}\\Z') %]
     Enter a year, such as 2026.
     [% endif %]
 
@@ -98,6 +109,11 @@ python:
   type: "bool"
   help: "Python project with pyproject.toml at the root (ruff, mypy, Dependabot uv)?"
   default: false
+  validator: |
+    [% if python and not project_name
+          | regex_search('^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?\\Z') %]
+    pyproject.toml needs a project_name that starts and ends with a letter or a number.
+    [% endif %]
 
 typescript:
   type: "bool"
@@ -160,6 +176,11 @@ opentofu_state_backup:
   help: "Back up the encrypted state from R2 to B2 (GitHub Actions, opentofu:apply)?"
   default: false
   when: "[[ opentofu ]]"
+  # Copier validates a -d answer even when it skips the question.
+  validator: |
+    [% if opentofu_state_backup and not opentofu %]
+    The state backup needs OpenTofu. Pass -d opentofu=true too.
+    [% endif %]
 
 # B2 names the backup bucket <bucket>-backups, and allows at most 63 characters.
 opentofu_state_bucket:
@@ -169,7 +190,7 @@ opentofu_state_bucket:
   when: "[[ opentofu_state_backup ]]"
   validator: |
     [% if not opentofu_state_bucket
-          | regex_search('^[a-z0-9][a-z0-9-]{4,53}[a-z0-9]$') %]
+          | regex_search('^[a-z0-9][a-z0-9-]{4,53}[a-z0-9]\\Z') %]
     Use 6 to 55 lowercase letters, numbers and hyphens, with no hyphen at either end.
     [% endif %]
 
@@ -192,6 +213,8 @@ ansible_dir:
     Use a relative project path, such as infra/ansible, with ASCII letters, numbers,
     periods, underscores, hyphens and slashes. No ./, .., trailing or double slash, or
     leading hyphen.
+    [% elif ansible and opentofu and ansible_dir == opentofu_dir %]
+    Use another directory than opentofu_dir. Each one gets its own fnox.toml.
     [% endif %]
 
 # After both tools: a `when` cannot read a question that comes later.
@@ -208,20 +231,27 @@ secrets_provider:
     A gitignored .env file: "none"
   default: "none"
   when: "[[ opentofu or ansible ]]"
+  validator: |
+    [% if secrets_provider != 'none' and not (opentofu or ansible) %]
+    A secrets provider needs OpenTofu or Ansible.
+    [% endif %]
 
 # No default: each project gets its own vault, and a shared name would mix projects.
 secrets_vault:
   type: "str"
   help: "Proton Pass vault that holds this project's operator credentials"
   when: "[[ (opentofu or ansible) and secrets_provider == 'proton-pass' ]]"
-  validator: "[% if not secrets_vault %]Required[% endif %]"
+  validator: |
+    [% if not secrets_vault or '\n' in secrets_vault %]
+    Enter one line of text.
+    [% endif %]
 
 secrets_age_recipient:
   type: "str"
   help: "age public key for the credentials: age-keygen -y ~/.config/fnox/age.txt"
   when: "[[ opentofu and secrets_provider == 'age' ]]"
   validator: |
-    [% if not secrets_age_recipient | regex_search('^age1[02-9ac-hj-np-z]{58}$') %]
+    [% if not secrets_age_recipient | regex_search('^age1[02-9ac-hj-np-z]{58}\\Z') %]
     Enter an age public key, which starts with age1.
     [% endif %]
 

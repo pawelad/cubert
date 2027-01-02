@@ -12,7 +12,7 @@ redact_exec = true
 # `mise run secrets:set`, never with `fnox set`: fnox stores it here in plaintext.
 [providers.proton]
 type = "proton-pass"
-vault = "[[ secrets_vault ]]"
+vault = "[[ secrets_vault | replace('\\', '\\\\') | replace('"', '\\"') ]]"
 
 # The cache lives until the daemon idles out. Run `fnox daemon clear` after a rotation.
 [daemon]

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.support import project_env, render_template, run
+from tests.support import commit_all, project_env, render_template, run
 
 pytestmark = pytest.mark.skipif(
     shutil.which("copier") is None, reason="needs copier on PATH"
@@ -262,3 +262,71 @@ def test_repo_guard_finds_a_non_ascii_path_and_skips_a_deleted_file(
     assert result.returncode == 1
     assert "apps/caf\u00e9/AGENTS.md is not linked" in result.stderr
     assert "CLAUDE.md found: apps/CLAUDE.md." in result.stderr
+
+
+def test_vault_name_with_quotes_renders_valid_fnox_files(tmp_path: Path) -> None:
+    project = render_template(
+        tmp_path,
+        opentofu="true",
+        ansible="true",
+        secrets_provider="proton-pass",
+        secrets_vault=TRICKY,
+    )
+
+    for directory in ("opentofu", "ansible"):
+        fnox = tomllib.loads((project / directory / "fnox.toml").read_text())
+        assert fnox["providers"]["proton"]["vault"] == TRICKY
+
+
+@pytest.mark.parametrize(
+    ("answers", "error"),
+    [
+        ({"project_name": "my project"}, "as GitHub does"),
+        ({"project_name": "demo\n"}, "as GitHub does"),
+        ({"project_name": ".."}, "as GitHub does"),
+        ({"description": "One\nTwo"}, "one line"),
+        ({"project_name": "demo-", "python": "true"}, "starts and ends with"),
+        ({"github_owner": "a/b"}, "as GitHub does"),
+        ({"opentofu_state_backup": "true"}, "needs OpenTofu"),
+        (
+            {"secrets_provider": "proton-pass", "secrets_vault": "demo"},
+            "needs OpenTofu or Ansible",
+        ),
+        (
+            {
+                "opentofu": "true",
+                "ansible": "true",
+                "opentofu_dir": "infra",
+                "ansible_dir": "infra",
+            },
+            "another directory",
+        ),
+    ],
+)
+def test_answers_that_render_a_broken_project_fail(
+    tmp_path: Path, answers: dict[str, str], error: str
+) -> None:
+    with pytest.raises(AssertionError, match=error):
+        render_template(tmp_path, **answers)
+
+
+def test_update_that_turns_opentofu_off_drops_its_dependent_answers(
+    tmp_path: Path,
+) -> None:
+    project = render_template(
+        tmp_path,
+        opentofu="true",
+        opentofu_state_backup="true",
+        secrets_provider="proton-pass",
+        secrets_vault="demo",
+    )
+    run(["git", "init", "--quiet"], project)
+    commit_all(project, "chore: render")
+
+    command = ["copier", "update", "--quiet", "--defaults", "-d", "opentofu=false"]
+    run(command, project)
+
+    answers = (project / ".copier-answers.yml").read_text()
+    assert "opentofu_state_backup" not in answers
+    assert "secrets_provider" not in answers
+    assert not (project / ".config/opentofu").exists()
