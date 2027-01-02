@@ -61,8 +61,15 @@ With this option, `opentofu:apply` runs these steps:
 2. Saves the encrypted state to `tmp/opentofu-state/`. It stops if the state is not
    encrypted, because the backup would then leak it.
 3. Runs `tofu apply` with your arguments, such as a saved plan.
-4. Dispatches the workflow with `gh` when the ETag changed. A failed dispatch only
-   warns, because the apply succeeded. The weekly run copies the state too.
+4. Dispatches the workflow with `gh` when the ETag changed, also after a failed apply:
+   OpenTofu saves what it created before the error. A failed dispatch only warns. The
+   weekly run copies the state too.
+
+**Restore.** Each snapshot and each B2 version is the raw encrypted object, so
+`tofu state push` cannot read it. Upload the file to R2 with an S3 client instead, as
+`terraform.tfstate` in the state bucket. Stop every other apply first. Then run
+`mise run opentofu:plan` and review the drift before you apply. The state passphrase
+must be the one that encrypted the file.
 
 The task reads the state credentials from `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`
 and `AWS_ENDPOINT_URL_S3`, as the S3 backend does. The seeded `fnox.toml` lists them.
@@ -185,8 +192,9 @@ that the inventory reads, with the same settings. `ansible:playbook` runs in `fn
 when that file exists. The inventory reads each value as
 `lookup('ansible.builtin.env', '<NAME>', default=undef())`. Without `default=undef()`,
 an unset name deploys an empty string. The `ansible-secrets` hook checks the inventory
-that `ansible.cfg` names. It rejects any other `env` lookup, and a name with no
-`fnox.toml` entry. Without `<ansible_dir>/fnox.toml`, it checks nothing.
+that `ansible.cfg` names, and the `group_vars` and `host_vars` next to an inventory
+file. It rejects any other `env` lookup, and a name with no `fnox.toml` entry. Without
+`<ansible_dir>/fnox.toml`, it checks nothing.
 
 ### Proton Pass
 
@@ -204,6 +212,10 @@ value that is not a secret in a text field, with `sensitive = false`. With both 
 `--for opentofu` or `--for ansible` picks the file for a new name. A new item reads the
 value from stdin. pass-cli has no stdin form to change an existing item, so the value is
 on its command line for a moment.
+
+An item title cannot hold a slash or start with `id:`, because fnox reads those as
+another vault or an item ID. fnox also trims the value that it reads. An SSH private key
+needs its final newline, so the playbook adds it: `content: "{{ ssh_key }}\n"`.
 
 Never run `fnox set` with `proton-pass`. It reports success, but stores the value in
 `fnox.toml` in plaintext, and `fnox set --dry-run` prints it.

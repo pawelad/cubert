@@ -41,18 +41,21 @@ r2_get() {
 
 # The ETag shows whether the apply wrote state, without decrypting it.
 state_etag() {
-  local etag runner="mise exec"
+  local etag
   if ! etag="$(r2_get --head | tr -d '\r' | awk 'tolower($1) == "etag:" { print $2 }')" \
     || [ -z "$etag" ]; then
-    if [ -f fnox.toml ]; then runner="fnox exec"; fi
     echo "opentofu:apply: cannot read the R2 object $state_object." >&2
-    echo "A new state has no object yet: run $runner -- tofu apply in [[ opentofu_dir ]]." >&2
     return 1
   fi
   printf '%s\n' "$etag"
 }
 
-before="$(state_etag)"
+if ! before="$(state_etag)"; then
+  runner="mise exec"
+  if [ -f fnox.toml ]; then runner="fnox exec"; fi
+  echo "A new state has no object yet: run $runner -- tofu apply in [[ opentofu_dir ]]." >&2
+  exit 1
+fi
 
 # Keep the exact pre-apply state, still encrypted, to restore after a bad apply.
 snapshots="$MISE_PROJECT_ROOT/tmp/opentofu-state"
@@ -72,13 +75,17 @@ if ! jq -e '[.encrypted_data, .encryption_version]
 fi
 echo "Encrypted pre-apply snapshot: $snapshot"
 
-with_credentials tofu apply -input=false -lock-timeout=60s "$@"
+# A failed apply also writes state: it holds the resources created before the error.
+status=0
+with_credentials tofu apply -input=false -lock-timeout=60s "$@" || status=$?
 
-after="$(state_etag)"
+# An extra backup does no harm, so an unknown ETag counts as a change.
+after="$(state_etag)" || after=""
 if [ "$after" = "$before" ]; then
   echo "State unchanged: skipping the offsite state backup."
 elif ! gh workflow run opentofu-state-backup.yml \
   --repo "[[ github_owner ]]/[[ project_name ]]" --ref main; then
-  # The apply succeeded, so do not fail the task. The weekly run copies it too.
+  # Only the apply sets the exit code. The weekly run copies the state too.
   echo "opentofu:apply: dispatch failed. Run: gh workflow run opentofu-state-backup.yml" >&2
 fi
+exit "$status"

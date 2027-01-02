@@ -165,7 +165,8 @@ def run_apply(
 ) -> tuple[subprocess.CompletedProcess[str], list[str], Path]:
     """Run the task with stubs: `tofu` changes the ETag that `curl --head` reports.
 
-    `fails` names the stub that fails: `gh`, or `download` for the snapshot.
+    `fails` names the stub that fails: `gh`, `tofu` after it wrote state, `download`
+    for the snapshot, `before` or `after` for the ETag read on that side of the apply.
     """
     tools = tmp_path / "bin"
     tools.mkdir()
@@ -179,7 +180,8 @@ def run_apply(
         "curl",
         'printf "curl %s\\n" "$*" >> "$CALLS"\ncat > /dev/null\n'
         'case " $* " in\n'
-        '  *" --head "*) printf \'ETag: "%s"\\r\\n\' "$(cat "$ETAG")" ;;\n'
+        '  *" --head "*) [ "$ETAG_FAILS" != "$(cat "$ETAG")" ] || exit 28\n'
+        '     printf \'ETag: "%s"\\r\\n\' "$(cat "$ETAG")" ;;\n'
         '  *) while [ "$1" != --output ]; do shift; done; cp "$STATE" "$2"\n'
         '     [ -z "$DOWNLOAD_FAILS" ] || exit 18 ;;\n'
         "esac\n",
@@ -188,7 +190,7 @@ def run_apply(
         tools,
         "tofu",
         'printf "tofu %s\\n" "$*" >> "$CALLS"\n'
-        '[ -z "$CHANGES" ] || echo two > "$ETAG"\n',
+        '[ -z "$CHANGES" ] || echo two > "$ETAG"\n[ -z "$TOFU_FAILS" ] || exit 7\n',
     )
     stub(tools, "gh", 'printf "gh %s\\n" "$*" >> "$CALLS"\n[ -z "$GH_FAILS" ]\n')
     # Like fnox, the stub sets the credentials only in the command that it runs.
@@ -218,6 +220,8 @@ def run_apply(
         STATE=str(tmp_path / "state"),
         CHANGES="1" if changes else "",
         GH_FAILS="1" if fails == "gh" else "",
+        TOFU_FAILS="1" if fails == "tofu" else "",
+        ETAG_FAILS={"before": "one", "after": "two"}.get(fails, ""),
         DOWNLOAD_FAILS="1" if fails == "download" else "",
         FNOX_CALLS=str(tmp_path / "fnox_calls"),
         STUB_KEY_ID=CREDENTIALS["AWS_ACCESS_KEY_ID"],
@@ -270,6 +274,35 @@ def test_apply_dispatches_the_backup_when_the_state_changes(
     [snapshot] = snapshots.iterdir()
     assert snapshot.read_text() == ENCRYPTED
     assert snapshot.stat().st_mode & 0o077 == 0
+
+
+def test_failed_apply_still_backs_up_the_state_that_it_wrote(
+    tmp_path: Path, apply_task: Path
+) -> None:
+    result, calls, _ = run_apply(tmp_path, apply_task, fails="tofu")
+
+    assert result.returncode == 7
+    assert calls[-1].startswith("gh workflow run opentofu-state-backup.yml")
+
+
+def test_unknown_etag_after_the_apply_still_backs_up(
+    tmp_path: Path, apply_task: Path
+) -> None:
+    result, calls, _ = run_apply(tmp_path, apply_task, fails="after")
+
+    assert result.returncode == 0
+    assert calls[-1].startswith("gh workflow run opentofu-state-backup.yml")
+    assert "A new state has no object yet" not in result.stderr
+
+
+def test_unreadable_state_before_the_apply_stops_with_the_first_apply_hint(
+    tmp_path: Path, apply_task: Path
+) -> None:
+    result, calls, _ = run_apply(tmp_path, apply_task, fails="before")
+
+    assert result.returncode == 1
+    assert "A new state has no object yet" in result.stderr
+    assert not any(call.startswith("tofu ") for call in calls)
 
 
 def test_apply_skips_the_backup_when_the_state_is_unchanged(
