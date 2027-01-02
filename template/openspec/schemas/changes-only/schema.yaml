@@ -120,6 +120,7 @@ artifacts:
 
       Reference the proposal for what to build and design for how to build it.
     requires:
+      - proposal
       - design
 
 apply:

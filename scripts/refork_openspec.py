@@ -80,10 +80,12 @@ def transform_schema(text: str) -> str:
         "Reference the proposal for what to build and design for how to build it.",
         name="tasks reference line",
     )
+    # OpenSpec lists only direct requirements as files to read before writing tasks.md,
+    # and the proposal now says what to build.
     return _replace(
         text,
         r"^    requires:\n      - specs\n      - design\n",
-        "    requires:\n      - design\n",
+        "    requires:\n      - proposal\n      - design\n",
         name="tasks requires",
     )
 
