@@ -28,6 +28,21 @@ how many CI minutes a project spends, so each project sets its own.
   checks, so a failed check keeps the download. GitHub evicts a cache that no run read
   for 7 days.
 
+### Merging a pull request
+
+Squash each pull request. `pr-title.yml` checks the title, and the changelog links the
+`(#N)` that GitHub adds to it. By default, GitHub takes the subject of a pull request
+with one commit from that commit, which `pr-title.yml` does not check. Allow only squash
+merges, always with the title:
+
+```console
+$ gh repo edit --enable-merge-commit=false --enable-rebase-merge=false \
+    --enable-squash-merge --squash-merge-commit-message pr-title-commits
+```
+
+A branch whose commit hashes must survive is the exception, such as one that adds its
+own commit to `.git-blame-ignore-revs`. Merge it with `git merge --ff-only <branch>`.
+
 ### The check job
 
 `mise run ci:check` runs `install`, `check`, then `test`, in CI and locally. Settings in

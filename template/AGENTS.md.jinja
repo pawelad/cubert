@@ -145,6 +145,8 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - After `git commit -- <paths>`, run `git restore --staged <paths>`. A hook fix leaves
   the old text staged, and the next commit would revert it.
 - Give each fix found in passing and each confirmed improvement its own commit.
+- Squash a pull request when you merge it, and end the subject with `(#N)`. Put one
+  change in each pull request, because a squash leaves one changelog entry.
 - A change that enables a release does not include the release. Never list a tag as its
   next step.
 
