@@ -17,7 +17,8 @@ import tomllib
 from pathlib import Path
 
 # Syntax alone cannot distinguish a partial request from a two-component release.
-PINNED = re.compile(r"v?\d+(\.\d+)+([-+.][0-9A-Za-z.+-]*)?")
+# A backend can tag with a prefix, such as `jq-1.8.2` or `temurin-21.0.5`.
+PINNED = re.compile(r"([A-Za-z][0-9A-Za-z-]*-)?v?\d+(\.\d+)+([-+.][0-9A-Za-z.+-]*)?")
 
 
 def _mise_failures(path: Path) -> list[str]:
@@ -40,12 +41,13 @@ def _mise_failures(path: Path) -> list[str]:
                     " sync with a check:<area> task"
                 )
                 continue
+            # mise locks `golang` as `go`.
+            entries = locked.get("go" if name == "golang" else name, [])
+
             if not isinstance(value, str) or not PINNED.fullmatch(value):
                 failures.append(f"{path}: tool {name!r} has no pinned version")
                 continue
-            resolved = {
-                entry["version"].removeprefix("v") for entry in locked.get(name, [])
-            }
+            resolved = {entry["version"].removeprefix("v") for entry in entries}
             request = value.removeprefix("v")
             if request in resolved:
                 continue

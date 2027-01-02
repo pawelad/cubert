@@ -157,3 +157,20 @@ def test_tools_lists_each_tool_that_an_arg_pins_once(
 
     assert check_docker_pins.main(["--tools"]) == 0
     assert capsys.readouterr().out == "golangci-lint 2.6.1\nuv 0.13.9\n"
+
+
+def test_fix_keeps_the_image_variant(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = project(tmp_path, monkeypatch, "ARG UV_VERSION=0.13.7-alpine\n")
+    assert check_docker_pins.main(["--fix"]) == 0
+    assert path.read_text() == "ARG UV_VERSION=0.13.9-alpine\n"
+    assert check_docker_pins.main([]) == 0
+
+
+def test_fix_drops_the_suffix_of_an_old_prerelease(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = project(tmp_path, monkeypatch, "ARG UV_VERSION=0.13.9-rc.1\n")
+    assert check_docker_pins.main(["--fix"]) == 0
+    assert path.read_text() == "ARG UV_VERSION=0.13.9\n"

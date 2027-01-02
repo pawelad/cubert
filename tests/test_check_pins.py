@@ -114,3 +114,37 @@ def test_version_prefix_can_differ_from_the_locked_spelling(tmp_path: Path) -> N
     config.write_text('[tools]\nnode = "v24.22.2"\n')
     (tmp_path / "mise.lock").write_text('[[tools.node]]\nversion = "24.22.2"\n')
     assert check_pins.main([str(config)]) == 0
+
+
+def test_request_equal_to_a_prefixed_locked_version_passes(tmp_path: Path) -> None:
+    for version in ("jq-1.8.2", "temurin-21.0.5"):
+        config = tmp_path / "mise.toml"
+        config.write_text(f'[tools]\ntool = "{version}"\n')
+        (tmp_path / "mise.lock").write_text(f'[[tools.tool]]\nversion = "{version}"\n')
+        assert check_pins.main([str(config)]) == 0, version
+
+
+def test_moving_tag_that_the_lock_repeats_fails(tmp_path: Path) -> None:
+    config = tmp_path / "mise.toml"
+    config.write_text('[tools]\ntool = "nightly"\n')
+    (tmp_path / "mise.lock").write_text('[[tools.tool]]\nversion = "nightly"\n')
+    assert check_pins.main([str(config)]) == 1
+
+
+def test_golang_matches_the_lock_entry_of_go(tmp_path: Path) -> None:
+    config = tmp_path / "mise.toml"
+    config.write_text('[tools]\ngolang = "1.25.3"\n')
+    (tmp_path / "mise.lock").write_text('[[tools.go]]\nversion = "1.25.3"\n')
+    assert check_pins.main([str(config)]) == 0
+
+
+def test_drifted_prefixed_version_names_its_fix(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = tmp_path / "mise.toml"
+    (tmp_path / "mise.lock").write_text('[[tools.java]]\nversion = "temurin-21.0.5"\n')
+    pin = 'pin java = "temurin-21.0.5"'
+    for version, fix in (("temurin-21.0.6", "mise lock"), ("temurin-21.0", pin)):
+        config.write_text(f'[tools]\njava = "{version}"\n')
+        assert check_pins.main([str(config)]) == 1
+        assert f"Fix: {fix}" in capsys.readouterr().out

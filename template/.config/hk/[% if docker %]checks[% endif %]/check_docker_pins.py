@@ -59,6 +59,10 @@ def dockerfiles() -> list[Path]:
     )
 
 
+# The suffix of an old prerelease default, such as `rc.1`, and not an image variant.
+PRERELEASE = re.compile(r"(a|b|c|rc|alpha|beta|pre|preview|dev|canary|next)[.\d]*")
+
+
 def drift(path: Path, pins: dict[str, tuple[str, str]], *, fix: bool) -> list[str]:
     """Return each ARG default in `path` that differs from its mise pin."""
     lines = path.read_text().splitlines(keepends=True)
@@ -69,10 +73,14 @@ def drift(path: Path, pins: dict[str, tuple[str, str]], *, fix: bool) -> list[st
             continue
         actual = match["value"]
         tool, pin = pins[match["name"]]
-        if actual.removeprefix("v") == pin.removeprefix("v"):
+        # Image tags differ on the `v` prefix and on a variant such as `-alpine`, so the
+        # fix keeps both. A prerelease pin has a hyphen of its own.
+        _, dash, variant = ("", "", "") if "-" in pin else actual.partition("-")
+        if PRERELEASE.fullmatch(variant):
+            dash = variant = ""
+        expected = "v" * actual.startswith("v") + pin.removeprefix("v") + dash + variant
+        if actual == expected:
             continue
-        # Image tags differ on the `v` prefix, so the fix keeps the ARG's style.
-        expected = "v" * actual.startswith("v") + pin.removeprefix("v")
         arg = f"{match['name']}_VERSION"
         fixed = f"{match['head']}{match['quote']}{expected}{match['quote']}"
         if fix:
