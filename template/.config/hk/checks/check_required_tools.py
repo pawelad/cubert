@@ -196,7 +196,9 @@ def main(args: list[str]) -> int:
 
     A fix is a mise request, and a missing tool's minimum follows it as `>=version`.
     """
-    required, config = REQUIRED.read_text(), CONFIG.read_text()
+    # Setup also runs in cubert, which has this file only as a template.
+    required = REQUIRED.read_text() if REQUIRED.exists() or not args else ""
+    config = CONFIG.read_text()
     if args == ["--unpinned"]:
         print("\n".join(unpinned(config, required)))
         return 0

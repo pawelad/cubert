@@ -230,3 +230,13 @@ def test_setup_copies_the_pin_in_a_monorepo_without_the_python_option(
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert copy.read_text() == "3.14.11\n"
+
+
+def test_setup_passes_in_cubert_which_has_no_required_tools_file(
+    tmp_path: Path, project: Path
+) -> None:
+    (project / ".config/mise/required-tools").unlink()
+
+    result = setup(tmp_path, project)
+
+    assert result.returncode == 0, result.stdout + result.stderr
