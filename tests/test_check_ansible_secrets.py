@@ -95,6 +95,7 @@ def test_lookups_outside_the_inventory_are_not_checked(tmp_path: Path) -> None:
 
 def test_each_inventory_path_in_ansible_cfg_is_checked(tmp_path: Path) -> None:
     root = make_project(tmp_path, inventory="inventory/hosts.yml, extra")
+    (root / "inventory/group_vars/all.yml").write_text("---\nuser: admin\n")
     (root / "extra").mkdir()
     (root / "extra/prod.ini").write_text(
         "[web]\nweb1 token=\"{{ lookup('env', 'TOKEN') }}\"\n"
@@ -102,8 +103,47 @@ def test_each_inventory_path_in_ansible_cfg_is_checked(tmp_path: Path) -> None:
 
     errors = check_ansible_secrets.check(root)
 
-    # group_vars is not under a listed path, so only the INI file fails.
     assert [error.split(":", 1)[0] for error in errors] == ["extra/prod.ini"]
+
+
+@pytest.mark.parametrize("folder", ["group_vars", "host_vars"])
+def test_variables_next_to_an_inventory_file_are_checked(
+    tmp_path: Path, folder: str
+) -> None:
+    root = make_project(tmp_path, inventory="inventory/hosts.yml")
+    variables = root / "inventory" / folder / "web/main.yml"
+    variables.parent.mkdir(parents=True)
+    variables.write_text("---\ntoken: \"{{ lookup('env', 'TOKEN') }}\"\n")
+
+    [error] = check_ansible_secrets.check(root)
+
+    assert error.startswith(f"inventory/{folder}/web/main.yml:2:")
+
+
+def test_a_comment_after_the_inventory_path_is_dropped(tmp_path: Path) -> None:
+    value = "\"{{ lookup('env', 'DB_PASSWORD') }}\""
+    root = make_project(tmp_path, value, inventory="inventory ; the hosts")
+
+    assert len(check_ansible_secrets.check(root)) == 1
+
+
+def test_an_absolute_inventory_path_is_checked(tmp_path: Path) -> None:
+    root = tmp_path / "ansible"
+    root.mkdir()
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (shared / "hosts.ini").write_text("web1 x=\"{{ lookup('env', 'X') }}\"\n")
+    make_project(root, inventory=str(shared))
+
+    [error] = check_ansible_secrets.check(root)
+
+    assert error.startswith(f"{shared}/hosts.ini:1:")
+
+
+def test_secrets_with_a_misspelled_inventory_fail(tmp_path: Path) -> None:
+    errors = check_ansible_secrets.check(make_project(tmp_path, inventory="invntory"))
+
+    assert "names no inventory that exists" in errors[0]
 
 
 def test_secrets_without_an_inventory_in_ansible_cfg_fail(tmp_path: Path) -> None:

@@ -34,19 +34,30 @@ STRICT = re.compile(
 
 def inventory_files(ansible_dir: Path) -> list[Path] | None:
     """Return the files in the inventory that ansible.cfg names, or None without one."""
-    parser = configparser.ConfigParser(interpolation=None)
+    # Ansible reads `inventory = hosts ; prod` as `hosts`.
+    parser = configparser.ConfigParser(
+        interpolation=None, inline_comment_prefixes=(";",)
+    )
     parser.read(ansible_dir / "ansible.cfg")
     value = parser.get("defaults", "inventory", fallback="")
-    paths = [ansible_dir / part.strip() for part in value.split(",") if part.strip()]
-    if not paths:
+    paths = [
+        ansible_dir / Path(part.strip()).expanduser()
+        for part in value.split(",")
+        if part.strip()
+    ]
+    if not any(path.exists() for path in paths):
         return None
-    files = []
+    files: list[Path] = []
     for path in paths:
-        if path.is_dir():
-            files += sorted(p for p in path.rglob("*") if p.is_file())
-        elif path.is_file():
+        if path.is_file():
             files.append(path)
-    return files
+            # Ansible also loads the variables next to an inventory file.
+            folders = [path.parent / "group_vars", path.parent / "host_vars"]
+        else:
+            folders = [path]
+        for folder in folders:
+            files += sorted(p for p in folder.rglob("*") if p.is_file())
+    return list(dict.fromkeys(files))
 
 
 def check(ansible_dir: Path) -> list[str]:
@@ -60,12 +71,14 @@ def check(ansible_dir: Path) -> list[str]:
         if not declared:
             return []
         return [
-            "fnox.toml lists secrets, but ansible.cfg names no inventory to check.",
+            "fnox.toml lists secrets, but ansible.cfg names no inventory that exists.",
             "Fix: set `inventory` under [defaults] in ansible.cfg.",
         ]
     errors = []
     for path in files:
-        rel = path.relative_to(ansible_dir)
+        rel = (
+            path.relative_to(ansible_dir) if path.is_relative_to(ansible_dir) else path
+        )
         text = path.read_text(errors="replace")
         for match in ANY_ENV.finditer(text):
             number = text.count("\n", 0, match.start()) + 1
