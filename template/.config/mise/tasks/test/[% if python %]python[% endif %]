@@ -4,10 +4,15 @@
 set -euo pipefail
 
 # A project that predates pytest in the template has no pytest in its project-owned
-# pyproject.toml, so the update must not break its `test` run.
-if ! uv run python -c 'import pytest' 2>/dev/null; then
+# pyproject.toml, so the update must not break its `test` run. Exit 3 is this probe's
+# own code: a uv error must fail the task, not read as a missing pytest.
+probe=0
+uv run python -c 'import importlib.util as u, sys; sys.exit(0 if u.find_spec("pytest") else 3)' || probe=$?
+if [ "$probe" -eq 3 ]; then
   echo "test:python: pytest is not installed. Run: uv add --dev pytest"
   exit 0
+elif [ "$probe" -ne 0 ]; then
+  exit "$probe"
 fi
 
 # A full run spreads over every core. A few named files run faster in one process.
