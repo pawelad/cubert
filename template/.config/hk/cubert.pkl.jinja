@@ -51,7 +51,9 @@ steps {
 [% if docker %]
   // Distro package pins break when the mirror drops the old version. The base image tag
   // pins them instead: DL3008 for apt, DL3018 for apk.
+  // The builtin matches any name that starts with `Dockerfile`, in any case.
   ["hadolint"] = (builtins.hadolint) {
+    exclude = List("**/*.dockerignore", "**/*.j2", "**/*.jinja", "**/*.md", "**/*.py")
     check = "hadolint --ignore DL3008 --ignore DL3018 {{files}}"
   }
   // Its fixer drops leading comments in compose files, so fix by hand.
@@ -72,13 +74,30 @@ steps {
   }
   // Some images resolve `localhost` to IPv6 first, where the service does not listen.
   ["healthcheck-host"] = new Step {
-    glob = List("**/compose*.yaml", "**/compose*.yml")
-    check = """
-      if grep -nHE '^ *test:.*localhost' {{files}}; then
+    glob = List(
+      "**/compose*.yaml", "**/compose*.yml", "**/docker-compose*.yaml",
+      "**/docker-compose*.yml", "**/Dockerfile*", "**/*.Dockerfile"
+    )
+    // `test:` can hold a list on the next lines, and HEALTHCHECK can continue after `\`.
+    // A service can have the name `test`, so only a `test:` in a healthcheck counts.
+    check = #"""
+      if ! awk '
+        FNR == 1 { health = 0; inside = 0; more = 0 }
+        /^ *#/ || !NF { next }
+        { match($0, /^ */); indent = RLENGTH }
+        health && indent <= parent { health = 0; inside = 0 }
+        inside && (indent < depth || (indent == depth && !/^ *- /)) { inside = 0 }
+        /^ *[A-Za-z0-9_-]*healthcheck[A-Za-z0-9_-]*:/ { health = 1; parent = indent }
+        health && /^ *test:/ { inside = 1; depth = indent }
+        /^ *HEALTHCHECK / { more = 1 }
+        (inside || more) && /localhost/ { print FILENAME ":" FNR ": " $0; bad = 1 }
+        more && !/\\$/ { more = 0 }
+        END { exit bad }
+      ' {{files}}; then
         echo 'Use 127.0.0.1, not localhost, in healthchecks.' >&2
         exit 1
       fi
-      """
+      """#
   }
 [% endif %]
 [% if opentofu %]
