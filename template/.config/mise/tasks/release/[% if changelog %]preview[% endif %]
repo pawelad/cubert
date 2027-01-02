@@ -2,5 +2,6 @@
 #MISE description="Print the changelog entries that HEAD adds since the last release tag"
 set -euo pipefail
 
-# git-cliff logs its config path at info level. Warnings and errors still print.
-RUST_LOG=warn git-cliff --unreleased --strip header
+# git-cliff logs its config path at info level. Warnings and errors still print. The
+# pattern skips prerelease tags, as the release task does.
+RUST_LOG=warn git-cliff --tag-pattern '^v[0-9]+\.[0-9]+\.[0-9]+$' --unreleased --strip header

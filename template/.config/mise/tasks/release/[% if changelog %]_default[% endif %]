@@ -17,19 +17,9 @@ tag="v${version}"
 push=true
 if [ "${usage_no_push:-false}" = true ]; then push=false; fi
 
-git fetch --quiet origin main --tags
-[ "$(git branch --show-current)" = main ] || fail "release from main only"
-[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || fail "HEAD must equal origin/main. Push or pull first."
-[ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first"
-if git rev-parse --quiet --verify "refs/tags/${tag}" >/dev/null; then fail "${tag} already exists"; fi
-latest="$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)"
-if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$tag" | sort -V | tail -n 1)" != "$tag" ]; then
-  fail "${tag} is not newer than ${latest}"
-fi
-
 # Optional project hooks: release:bump <version>, and release:publish <tag> in place of
 # the GitHub Release, such as for a project whose tag workflow publishes.
-tasks="$(mise tasks ls --no-header | awk '{ print $1 }')"
+tasks="$(mise tasks ls --no-header --hidden | awk '{ print $1 }')"
 has_task() { grep -qx "$1" <<<"$tasks"; }
 # Unset, the parent's usage_* would reach a hook that forgot its own `arg`.
 run_hook() { env -u usage_version -u usage_no_push mise run "$@"; }
@@ -39,14 +29,54 @@ else
   # With no title, GitHub shows "<tag>: <first line of the tag message>".
   publish="gh release create ${tag} --title ${tag} --verify-tag --notes-from-tag"
 fi
+pushed="git push --atomic origin main ${tag} && ${publish}"
 
-# A tag reaches every project that updates, so the commit under it must have passed CI.
-if [ "$push" = true ]; then
-  ci="$(gh run list --commit "$(git rev-parse HEAD)" --event push --json status,conclusion --jq '
+git fetch --quiet origin main --tags
+[ "$(git branch --show-current)" = main ] || fail "release from main only"
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  # An earlier run can stop after its commit. A plain push would publish it with no tag.
+  stopped="$(git log -1 --format=%s | sed -nE 's/^chore\(release\): (v[0-9]+\.[0-9]+\.[0-9]+)$/\1/p')"
+  if [ -n "$stopped" ] && ! git merge-base --is-ancestor HEAD origin/main; then
+    if [ "$(git rev-parse --quiet --verify "refs/tags/${stopped}^{commit}")" != "$(git rev-parse HEAD)" ]; then
+      fail "an earlier run stopped before it tagged ${stopped}. Undo its commit with: git reset --keep HEAD~1"
+    elif [ "$stopped" = "$tag" ] && [ "$(git rev-parse HEAD~1)" = "$(git rev-parse origin/main)" ]; then
+      fail "${tag} is ready locally, but not pushed. Publish it with: ${pushed}"
+    fi
+    fail "an earlier run left ${stopped} here, not pushed. Undo it with: git tag -d ${stopped} && git reset --keep HEAD~1"
+  fi
+  fail "HEAD must equal origin/main. Push or pull first."
+fi
+[ -z "$(git status --porcelain)" ] || fail "commit or stash your changes first"
+if git rev-parse --quiet --verify "refs/tags/${tag}" >/dev/null; then fail "${tag} already exists"; fi
+if grep -qF "## [${version}]" CHANGELOG.md; then
+  fail "CHANGELOG.md already has a section for ${version}. Remove it, or release another version."
+fi
+# `sort -V` puts v1.0.0-rc.1 after v1.0.0, so a prerelease tag does not count.
+latest="$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)"
+if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "$latest" "$tag" | sort -V | tail -n 1)" != "$tag" ]; then
+  fail "${tag} is not newer than ${latest}"
+fi
+
+# Print the state of the push runs on a commit, over every workflow.
+ci_state() {
+  gh run list --commit "$(git rev-parse "$1")" --event push --json status,conclusion --jq '
     if length == 0 then "missing"
     elif any(.[]; .status != "completed") then "running"
     elif all(.[]; .conclusion == "success" or .conclusion == "skipped" or .conclusion == "neutral") then "passed"
-    else "failed" end')" || fail "gh could not list CI runs. Run gh auth login, or pass --no-push."
+    else "failed" end' || fail "gh could not list CI runs. Run gh auth login, or pass --no-push."
+}
+
+# A tag reaches every project that updates, so the commit under it must have passed CI.
+if [ "$push" = true ]; then
+  ci="$(ci_state HEAD)"
+  # ci.yml skips a push that changes only CHANGELOG.md, so the last other commit decides.
+  # One without runs came in the same push, and then HEAD has the full CI run.
+  last=HEAD
+  while [ "$(git diff --name-only "${last}~1" "$last" 2>/dev/null)" = CHANGELOG.md ]; do last="${last}~1"; done
+  if [ "$last" != HEAD ] && [[ "$ci" = passed || "$ci" = missing ]]; then
+    parent="$(ci_state "$last")"
+    [ "$parent" = missing ] || ci="$parent"
+  fi
   [ "$ci" = passed ] || fail "CI on HEAD is ${ci}. Release after it passes."
 fi
 
@@ -58,7 +88,9 @@ if has_task release:bump; then
 fi
 
 if [ -n "$latest" ]; then
-  RUST_LOG=warn git-cliff --tag "$tag" --unreleased --prepend CHANGELOG.md
+  # The pattern skips prerelease tags, so the section also lists what they held.
+  RUST_LOG=warn git-cliff --tag "$tag" --tag-pattern '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+    --unreleased --prepend CHANGELOG.md
 else
   # Nobody had an earlier version, and the history before it is mostly scaffolding.
   section="## [${version}] - $(date -u +%Y-%m-%d)"
@@ -98,12 +130,13 @@ notes="$(awk -v heading="## [${version}]" '
 
 # One commit, so the version files and the changelog never drift apart.
 git add --update
-git commit --quiet -m "chore(release): ${tag}"
+git commit --quiet -m "chore(release): ${tag}" \
+  || fail "the commit failed. Revert the release edits with: git restore --staged --worktree ."
 # Verbatim: the notes start with `### Features`, which the default cleanup strips.
-printf '%s\n' "$notes" | git tag --annotate --cleanup=verbatim --file=- "$tag"
+printf '%s\n' "$notes" | git tag --annotate --cleanup=verbatim --file=- "$tag" \
+  || fail "could not tag ${tag}. Undo the release commit with: git reset --keep HEAD~1"
 git --no-pager show --stat "$tag"
 
-pushed="git push --atomic origin main ${tag} && ${publish}"
 if [ "$push" = false ]; then
   echo "release: ${tag} is ready locally. Publish it with: ${pushed}"
   exit 0
@@ -127,7 +160,8 @@ fi
 # Another session can move main while you review the release.
 [ "$(git branch --show-current)" = main ] && [ "$(git rev-parse HEAD)" = "$(git rev-parse "${tag}^{commit}")" ] \
   && [ -z "$(git status --porcelain)" ] || fail "the checkout changed during review. Check it, then: ${pushed}"
-git push --atomic origin main "$tag"
+git push --atomic origin main "$tag" \
+  || fail "the push failed, so nothing is published. Retry: ${pushed}"$'\n'"If main moved, undo the release, then pull: git tag -d ${tag} && git reset --keep HEAD~1"
 if has_task release:publish; then
   run_hook release:publish "$tag" || fail "pushed ${tag}, but release:publish failed. Retry: ${publish}"
 else

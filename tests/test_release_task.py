@@ -79,13 +79,20 @@ def release(
 ) -> subprocess.CompletedProcess[str]:
     """Run release with stubbed `gh` and `gum`.
 
+    `ci` is the CI state of HEAD, or `<HEAD>/<parent>` for a parent with runs too.
+
     `confirm` supplies a `read` line when a string, or stubs `gum confirm` when a bool.
     """
     tools = project.parent / "bin"
     tools.mkdir(exist_ok=True)
     gh = tools / "gh"
-    # The stub answers `gh run list` with one push run in the given state.
-    gh.write_text(f'#!/bin/sh\necho "$*" >> "{project.parent}/gh-calls"\necho {ci}\n')
+    # The stub answers `gh run list` with the given state of HEAD or of its parent.
+    parent = git(project, "rev-parse", "HEAD~1")
+    head_ci, parent_ci = ci.split("/") if "/" in ci else (ci, "missing")
+    gh.write_text(
+        f'#!/bin/sh\necho "$*" >> "{project.parent}/gh-calls"\n'
+        f'case "$*" in *{parent}*) echo {parent_ci} ;; *) echo {head_ci} ;; esac\n'
+    )
     gh.chmod(0o755)
     gum_bin = tools / "gum"
     if isinstance(confirm, bool):
@@ -257,6 +264,162 @@ def test_push_requires_passing_ci_before_it_changes_anything(
     assert f"CI on HEAD is {ci}" in result.stderr
     assert git(project, "rev-parse", "HEAD") == head
     assert git(project, "tag", "--list") == ""
+
+
+@pytest.mark.parametrize(
+    ("ci", "expected"),
+    [
+        ("missing/passed", "passed"),
+        ("passed/failed", "failed"),
+        ("passed/missing", "passed"),
+        ("failed/passed", "failed"),
+        ("missing/missing", "missing"),
+    ],
+)
+def test_changelog_only_commit_takes_the_ci_state_of_its_parent(
+    project: Path, ci: str, expected: str
+) -> None:
+    changelog = project / "CHANGELOG.md"
+    changelog.write_text(f"{changelog.read_text()}\nA manual note.\n")
+    git(project, "commit", "--quiet", "--all", "-m", "docs: edit the changelog")
+    git(project, "push", "--quiet", "origin", "main")
+
+    result = release(project, "0.1.0", push=True, ci=ci)
+
+    assert (result.returncode == 0) == (expected == "passed"), result.stderr
+    if expected != "passed":
+        assert f"CI on HEAD is {expected}" in result.stderr
+
+
+def test_final_release_follows_its_prerelease_tag(project: Path) -> None:
+    git(project, "tag", "v1.0.0-rc.1")
+
+    result = release(project, "1.0.0")
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_release_after_a_prerelease_lists_every_commit_since_the_last_release(
+    project: Path,
+) -> None:
+    assert release(project, "0.1.0").returncode == 0
+    git(project, "push", "--quiet", "origin", "main")
+    git(project, "commit", "--quiet", "--allow-empty", "-m", "feat: add a map")
+    git(project, "tag", "v0.2.0-rc.1")
+    git(project, "commit", "--quiet", "--allow-empty", "-m", "fix: center the map")
+    git(project, "push", "--quiet", "origin", "main")
+
+    assert release(project, "0.2.0").returncode == 0
+
+    text = (project / "CHANGELOG.md").read_text()
+    for entry in ("Add a map", "Center the map"):
+        assert entry in text
+
+
+def test_ci_state_comes_from_the_last_commit_beyond_the_changelog(
+    project: Path,
+) -> None:
+    changelog = project / "CHANGELOG.md"
+    code = git(project, "rev-parse", "HEAD")
+    for note in ("One", "Two"):
+        changelog.write_text(f"{changelog.read_text()}\n{note}.\n")
+        git(project, "commit", "--quiet", "--all", "-m", "docs: edit the changelog")
+    git(project, "push", "--quiet", "origin", "main")
+
+    release(project, "0.1.0", push=True)
+
+    assert code in (project.parent / "gh-calls").read_text()
+
+
+def test_hidden_bump_hook_runs(project: Path) -> None:
+    add_hooks(project, bump='echo "$usage_version" > version.txt')
+    config = project / "mise.toml"
+    config.write_text(f"{config.read_text()}hide = true\n")
+    git(project, "commit", "--quiet", "--all", "-m", "chore: hide the hook")
+    git(project, "push", "--quiet", "origin", "main")
+
+    result = release(project, "0.1.0")
+
+    assert result.returncode == 0, result.stderr
+    assert (project / "version.txt").read_text() == "0.1.0\n"
+
+
+def test_rerun_after_a_local_release_names_the_publish_command(project: Path) -> None:
+    assert release(project, "0.1.0").returncode == 0
+
+    result = release(project, "0.1.0")
+
+    assert result.returncode == 1
+    assert "v0.1.0 is ready locally" in result.stderr
+    assert "git push --atomic origin main v0.1.0 && gh release create" in result.stderr
+
+
+def test_another_version_after_a_local_release_names_the_undo(project: Path) -> None:
+    assert release(project, "0.1.0").returncode == 0
+
+    result = release(project, "0.2.0")
+
+    assert result.returncode == 1
+    assert "git tag -d v0.1.0 && git reset --keep HEAD~1" in result.stderr
+
+
+def test_release_commit_behind_origin_asks_for_a_pull(project: Path) -> None:
+    assert release(project, "0.1.0").returncode == 0
+    git(project, "commit", "--quiet", "--allow-empty", "-m", "feat: add a map")
+    git(project, "push", "--quiet", "origin", "main")
+    git(project, "reset", "--quiet", "--hard", "HEAD~1")
+
+    result = release(project, "0.1.0")
+
+    assert "Push or pull first" in result.stderr
+
+
+def test_rerun_after_a_release_without_its_tag_names_the_undo(project: Path) -> None:
+    assert release(project, "0.1.0").returncode == 0
+    git(project, "tag", "--delete", "v0.1.0")
+
+    result = release(project, "0.1.0")
+
+    assert result.returncode == 1
+    assert "git reset --keep HEAD~1" in result.stderr
+
+
+def test_existing_changelog_section_stops_a_second_one(project: Path) -> None:
+    assert release(project, "0.1.0").returncode == 0
+    git(project, "tag", "--delete", "v0.1.0")
+    git(project, "push", "--quiet", "origin", "main")
+
+    result = release(project, "0.1.0")
+
+    assert result.returncode == 1
+    assert "already has a section for 0.1.0" in result.stderr
+    assert (project / "CHANGELOG.md").read_text().count("## [0.1.0]") == 1
+
+
+def test_rejected_commit_names_the_revert(project: Path) -> None:
+    hook = project / ".git/hooks/pre-commit"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+
+    result = release(project, "0.1.0")
+
+    assert result.returncode == 1
+    assert "git restore --staged --worktree ." in result.stderr
+    assert git(project, "tag", "--list") == ""
+
+
+def test_rejected_push_names_the_retry(project: Path) -> None:
+    hook = project.parent / "origin.git/hooks/pre-receive"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+
+    result = release(project, "0.1.0", push=True, confirm="y")
+
+    assert result.returncode == 1
+    assert "Retry: git push --atomic origin main v0.1.0" in result.stderr
+    assert "release create" not in (project.parent / "gh-calls").read_text()
 
 
 def test_push_without_a_terminal_stays_local(project: Path) -> None:

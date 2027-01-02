@@ -79,7 +79,7 @@ filter_commits = false
 commit_preprocessors = [
   { pattern = "([^\\s`]*<[A-Za-z_-]+>[^\\s,.;:)`]*)", replace = "`${1}`" },
 ]
-tag_pattern = "v[0-9]*"
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
 # Only the subject: a squash body lists the PR's commits, which can name other PRs.
 link_parsers = [
   { pattern = "^[^\\n]* \\(#(\\d+)\\)(\\n|$)", href = "https://github.com/pawelad/cubert/pull/$1", text = "#$1" },
