@@ -40,6 +40,17 @@ $ gh repo edit --enable-merge-commit=false --enable-rebase-merge=false \
     --enable-squash-merge --squash-merge-commit-message pr-title-commits
 ```
 
+If OpenTofu manages the repository, set the same on its `github_repository`, or the next
+apply reverts the command:
+
+```hcl
+allow_squash_merge          = true
+allow_merge_commit          = false
+allow_rebase_merge          = false
+squash_merge_commit_title   = "PR_TITLE"
+squash_merge_commit_message = "COMMIT_MESSAGES"
+```
+
 A branch whose commit hashes must survive is the exception, such as one that adds its
 own commit to `.git-blame-ignore-revs`. Merge it with `git merge --ff-only <branch>`.
 

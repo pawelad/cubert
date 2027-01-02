@@ -2,7 +2,7 @@
 # Template-owned: edit in cubert, not in a project.
 name: "PR title"
 
-# A squash merge of several commits takes the PR title as its subject.
+# A squash merge takes the PR title as its subject.
 # A separate workflow, so a title edit does not run the full CI again.
 on:
   pull_request:
