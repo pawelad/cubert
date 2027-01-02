@@ -21,7 +21,8 @@ so a fix lands once in cubert and reaches each project with `mise run template:u
 | Optional     | [Python], TypeScript with [Bun], [Docker], [OpenTofu], [Ansible], [OpenSpec] and a [git-cliff] changelog.                                       |
 
 [`template/docs/conventions.md`](./template/docs/conventions.md) describes the shared
-tooling in detail. Every project gets that file as `docs/conventions.md`.
+tooling in detail. Every project gets that file as `docs/conventions.md`, with more
+files by topic in `docs/conventions/`.
 
 ## Requirements
 

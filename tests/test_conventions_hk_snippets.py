@@ -1,4 +1,4 @@
-"""Check that the hk.pkl snippets in docs/conventions.md evaluate in a project."""
+"""Check that the hk.pkl snippets in docs/conventions/hooks.md evaluate in a project."""
 
 from __future__ import annotations
 
@@ -35,8 +35,8 @@ def project(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="module")
 def snippets(project: Path) -> list[str]:
-    """Return each pkl block of the rendered conventions.md, in document order."""
-    text = (project / "docs/conventions.md").read_text()
+    """Return each pkl block of the rendered hooks.md, in document order."""
+    text = (project / "docs/conventions/hooks.md").read_text()
     blocks = re.findall(r"^( *)```pkl\n(.*?)^\1```", text, re.MULTILINE | re.DOTALL)
     return [textwrap.dedent(body) for _, body in blocks]
 
@@ -375,7 +375,7 @@ def test_check_prints_a_comment_error_in_a_widened_glob_once(
 
 
 def test_change_step_snippet_adds_to_the_shared_excludes(project: Path) -> None:
-    text = (project / "docs/conventions.md").read_text()
+    text = (project / "docs/conventions/hooks.md").read_text()
     [body] = re.findall(r"Change a shared step:\s*`(steps \{.*?\} \})`", text)
 
     config = evaluate(project, body + "\n")

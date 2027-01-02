@@ -1,7 +1,8 @@
 # Development
 
 How to change cubert, test the change and release it. The tooling that projects get is
-described in [template/docs/conventions.md](../template/docs/conventions.md).
+described in [template/docs/conventions.md](../template/docs/conventions.md) and the
+files that it lists.
 
 ## Layout
 
@@ -148,7 +149,7 @@ When a render fails for an outside reason:
 
 - Parallel renders can exceed GitHub's limit for calls without a token. Set the mise
   credential command from
-  [conventions.md](../template/docs/conventions.md#github-api-limits) first.
+  [tools.md](../template/docs/conventions/tools.md#github-api-limits) first.
 - A render retries once after 60 seconds for a mise provenance failure or GitHub release
   download HTTP 403. The first log stays next to it as `<name>.log.first`.
 - Failed CI e2e jobs upload their full logs, including retry logs, for three days.
@@ -181,7 +182,7 @@ them. These tests read the template itself:
   `wt.toml` copy adds cubert's areas at the end of `template-append`.
 - `test_render.py` renders a project with awkward answers and parses the output.
 - `test_conventions_hk_snippets.py` renders a project and evaluates each `hk.pkl`
-  snippet in `conventions.md` with hk and Pkl.
+  snippet in `conventions/hooks.md` with hk and Pkl.
 - `test_render_pairwise.py` fails when `scripts/render_pairwise.txt` misses a pair.
 - `test_worktree_setup.py` renders a project and runs `git worktree add`. It skips when
   `git`, `mise`, `copier` or `wt` is missing.

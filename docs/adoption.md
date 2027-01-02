@@ -35,7 +35,7 @@ Copy from GitHub, not from a local clone. Copier records the source in
    the shared parts:
    - Copier keeps an existing `ci.yml` and `audit.yml`, because they are project-owned.
      Replace their check and audit jobs with calls to `cubert-check.yml` and
-     `cubert-audit.yml` (see [conventions.md](../template/docs/conventions.md#ci)). Keep
+     `cubert-audit.yml` (see [ci.md](../template/docs/conventions/ci.md#ci)). Keep
      application jobs, image scans and deployment gates. When those jobs already run
      some `check:<area>` or `test:<area>` tasks, list them in `CI_CHECK_SKIP`.
      `mise run setup` generates `.github/workflows/actions.lock` for every workflow. It
@@ -99,7 +99,7 @@ Copy from GitHub, not from a local clone. Copier records the source in
    - **State backup:** a project that already copies its state from R2 to B2 answers
      `opentofu_state_backup`. It then deletes its own backup workflow and script, and
      keeps its OpenTofu resources. Check them against
-     [OpenTofu state backup](../template/docs/conventions.md#opentofu-state-backup).
+     [OpenTofu state backup](../template/docs/conventions/infrastructure.md#opentofu-state-backup).
    - **Ansible:** move playbooks into `<ansible_dir>/playbooks/`, where the hooks check
      them. With Proton Pass, list each inventory secret in `<ansible_dir>/fnox.toml`,
      and run playbooks through `ansible:playbook`. Then delete the vault password file
