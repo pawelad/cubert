@@ -29,7 +29,8 @@ git -C "$src" add --all
 git -C "$src" -c user.name=e2e -c user.email=e2e@example.com commit --quiet --no-verify --allow-empty -m "chore: base"
 base="$(git -C "$src" rev-parse HEAD)"
 
-# Runs in a subshell, so a failed step stops only its project.
+# Runs in a subshell, so a failed step stops only its project. It commits, so it must
+# never go on outside the clone.
 check_project() {
   local path="$1" name dest log
   name="$(basename "$path")"
@@ -40,8 +41,8 @@ check_project() {
     exit 1
   }
   rm -rf "$dest"
-  git clone --quiet --no-hardlinks "$path" "$dest"
-  cd "$dest"
+  git clone --quiet --no-hardlinks "$path" "$dest" || fail "git clone failed"
+  cd "$dest" || fail "no clone in $dest"
   git config user.name e2e
   git config user.email e2e@example.com
   # The update reads the template from _src_path, so point it at the snapshot.
@@ -78,6 +79,14 @@ check_project() {
 status=0
 for path in "${paths[@]}"; do
   path="$(cd "$path" && pwd -P)"
-  (check_project "$path") || status=1
+  # bash ignores `set -e` in a subshell before `||`, so read the status on its own line.
+  set +e
+  (
+    set -e
+    check_project "$path"
+  )
+  code=$?
+  set -e
+  [ "$code" -eq 0 ] || status=1
 done
 exit "$status"
