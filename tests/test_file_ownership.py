@@ -10,6 +10,8 @@ import re
 from fnmatch import fnmatch
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 KINDS = ("Template-owned", "Merged", "Project-owned")
 # Copier writes and updates this file itself, so no row describes it.
@@ -126,6 +128,24 @@ def test_every_skip_if_exists_entry_is_anchored_to_the_project_root() -> None:
     # Copier matches like .gitignore: `biome.json` also skips `.config/biome.json`.
     unanchored = [entry for entry in raw_skip_if_exists() if not entry.startswith("/")]
     assert not unanchored, f"Start each entry with /: {unanchored}"
+
+
+@pytest.mark.parametrize(
+    "path", [".github/dependabot.yml", "template/.github/dependabot.yml.jinja"]
+)
+def test_dependabot_sets_semver_cooldowns_only_where_github_supports_them(
+    path: str,
+) -> None:
+    # With an unsupported one, Dependabot did not run at all, and CI cannot see it.
+    entries = (ROOT / path).read_text().split('- package-ecosystem: "')[1:]
+    with_semver = {
+        entry.split('"', 1)[0]
+        for entry in entries
+        if re.search(r"^\s+semver-\w+-days:", entry, re.MULTILINE)
+    }
+
+    assert entries
+    assert with_semver <= {"uv", "bun"}
 
 
 def test_dependabot_skips_only_the_template_owned_action_files() -> None:

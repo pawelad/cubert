@@ -1,6 +1,7 @@
 ---
 # Policy: monthly, with a cooldown that matches mise's minimum_release_age.
-# GitHub applies `semver-major-days` only to some ecosystems, such as uv and bun.
+# Set `semver-major-days` only where GitHub supports it, such as uv, bun and gomod. With
+# it on github-actions, Dependabot did not run at all, and nothing in CI showed it.
 # mise.toml has no Dependabot ecosystem: `mise run upgrade` bumps those tools.
 # Dependabot rejects a second entry for the same ecosystem and directory, so project
 # keys go in the shared entry, below its marker. The marker keeps updates from
