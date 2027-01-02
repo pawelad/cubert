@@ -7,8 +7,28 @@ set -euo pipefail
 # The tag sits in a string, so shfmt and shellcheck can read this file as it is.
 read -ra dirs <<<"[[ typescript_dirs | join(' ') ]]"
 
+# A workspace member has its lock in a parent directory.
+has_lock() {
+  local dir="$1"
+  while :; do
+    if [ -f "$dir/bun.lock" ]; then return 0; fi
+    [ "$dir" != . ] || return 1
+    dir="$(dirname -- "$dir")"
+  done
+}
+
 for dir in "${dirs[@]}"; do
   # A fresh project has no package.json yet.
   [ -f "$dir/package.json" ] || continue
+  # --frozen-lockfile passes with no lock, so nothing would pin or audit the packages.
+  # Bun writes no lock for a package without dependencies. The flag turns an old
+  # bun.lockb into text, because osv-scanner cannot read the binary one.
+  if ! has_lock "$dir"; then
+    bun install --lockfile-only --save-text-lockfile --minimum-release-age=604800 --cwd "./$dir"
+    if has_lock "$dir"; then
+      echo "typescript:install: $dir had no bun.lock. Commit the new one." >&2
+      if [ -n "${CI:-}" ]; then exit 1; fi
+    fi
+  fi
   bun install --frozen-lockfile --minimum-release-age=604800 --cwd "./$dir"
 done

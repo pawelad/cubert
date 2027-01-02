@@ -245,3 +245,61 @@ def test_a_missing_file_fails_before_any_runner_starts(
     assert result.returncode == 1
     assert "no such file: apps/web/missing.test.ts" in result.stderr
     assert args == []
+
+
+# The stub writes a lock for a package with dependencies, as `--lockfile-only` does.
+STUB_BUN = """#!/bin/sh
+printf '%s\\n' "$*" >> "$BUN_CALLS"
+case "$*" in
+  *--lockfile-only*) if grep -q dependencies apps/web/package.json; then
+      touch apps/web/bun.lock; fi ;;
+esac
+"""
+
+
+@pytest.mark.parametrize(
+    ("package", "lock", "ci", "expected"),
+    [
+        ('{"dependencies": {}}', "apps/web/bun.lock", "1", (0, 1)),
+        ('{"dependencies": {}}', "bun.lock", "1", (0, 1)),
+        ('{"dependencies": {}}', "", "1", (1, 1)),
+        ('{"dependencies": {}}', "apps/web/bun.lockb", "1", (1, 1)),
+        ('{"dependencies": {}}', "", "", (0, 2)),
+        ("{}", "", "1", (0, 2)),
+    ],
+)
+def test_install_writes_a_missing_lock_and_fails_on_it_in_ci(
+    tmp_path: Path, package: str, lock: str, ci: str, expected: tuple[int, int]
+) -> None:
+    project = render_template(
+        tmp_path,
+        typescript="true",
+        typescript_dirs=json.dumps(["apps/web"]),
+        openspec="none",
+    )
+    (project / "apps/web").mkdir(parents=True)
+    (project / "apps/web/package.json").write_text(package)
+    if lock:
+        (project / lock).touch()
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "bun").write_text(STUB_BUN)
+    (tools / "bun").chmod(0o755)
+    log = tmp_path / "bun-calls"
+    env = project_env()
+    env.update(PATH=f"{tools}{os.pathsep}{env['PATH']}", BUN_CALLS=str(log), CI=ci)
+
+    result = subprocess.run(
+        ["bash", ".config/mise/tasks/typescript/install"],  # noqa: S607
+        cwd=project,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    calls = len(log.read_text().splitlines())
+    assert (result.returncode, calls) == expected, result.stderr
+    assert ("Commit the new one" in result.stderr) == (
+        not lock.endswith("bun.lock") and "dependencies" in package
+    )
