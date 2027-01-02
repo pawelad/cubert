@@ -4,6 +4,113 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.11.0] - 2027-01-02
+
+### Breaking Changes
+
+#### Template
+
+- Split conventions.md into a hub and a file per topic
+  ([6274018](https://github.com/pawelad/cubert/commit/6274018e7888f83cdc858ce8fb26ce33e24b104f))
+
+### Features
+
+#### Checks
+
+- Fail on a Markdown link to a heading that does not exist
+  ([cc274bb](https://github.com/pawelad/cubert/commit/cc274bb8b939cd7b9bf97842846572b6cb1ea744))
+
+#### Agent rules
+
+- Review a release in one agy run, and resume a failed one
+  ([3be33d7](https://github.com/pawelad/cubert/commit/3be33d77ec2f0930ab8b3969b9df0b063ad3ffd0))
+
+### Bug Fixes
+
+#### Checks
+
+- Find links that a renamed heading breaks in other files
+  ([cfb729e](https://github.com/pawelad/cubert/commit/cfb729ed3e539212858e312971308f755dea262a))
+- Cover file tasks, more dividers and more British spellings
+  ([a2fd3fa](https://github.com/pawelad/cubert/commit/a2fd3fae6cff5ec71e035cde3dce2e6611a55f02))
+- Accept a pin that equals the locked version
+  ([6d2114a](https://github.com/pawelad/cubert/commit/6d2114a509b893b2bbcd655efeed18cbc3faf306))
+- Count no `#` lines inside a Python string as a comment
+  ([33cc091](https://github.com/pawelad/cubert/commit/33cc091be3c10da35871cb194ff4c880de30624f))
+- Find localhost in every form of a healthcheck
+  ([dc96dbd](https://github.com/pawelad/cubert/commit/dc96dbdc2ec000d2f12b0f0c2c9b546128e7c8a4))
+- Check files in a path with a non-ASCII name
+  ([f5a35c8](https://github.com/pawelad/cubert/commit/f5a35c8adce9826cb70b64d7d2efe95d7815b71c))
+
+#### CI
+
+- Keep a push from canceling a manual or scheduled run
+  ([789925d](https://github.com/pawelad/cubert/commit/789925d4439cb74bd0b915386922f93cc776dcf4))
+- Keep the caches of ARM and x64 runners apart
+  ([0df2287](https://github.com/pawelad/cubert/commit/0df2287fcebd1dc2103eb681e1da16cd6350bfd1))
+- Reject an em dash in a PR title, and name the revert form
+  ([164f84b](https://github.com/pawelad/cubert/commit/164f84bdc55ef0cbc1101b6d286568dd626898e1))
+- Drop a Dependabot cooldown that GitHub ignores
+  ([fc2c851](https://github.com/pawelad/cubert/commit/fc2c85176410aea476ac90e494c0ceb0f55fa1b1))
+
+#### Tasks
+
+- Fail test:python when uv fails
+  ([043c354](https://github.com/pawelad/cubert/commit/043c3544fb0f957855f5aeb0154de7a6053cf2c4))
+- Keep odd paths from stopping check:repo, hooks:install and clean
+  ([9949aea](https://github.com/pawelad/cubert/commit/9949aea0abd885437a6f3fb59104ce45352ae7c6))
+- Read .worktreelinks paths as .worktreeinclude does
+  ([93fb7e5](https://github.com/pawelad/cubert/commit/93fb7e5d19f1728d91a23ff6422e17873caac752))
+- Write a missing bun.lock, and fail on it in CI
+  ([6979268](https://github.com/pawelad/cubert/commit/6979268f4c0f1994db39cb9ad81f3618832861d9))
+- Stop secrets:set before it writes where fnox will not read
+  ([4af17a4](https://github.com/pawelad/cubert/commit/4af17a45b84d912443f7daa5a46c94eb10ee0772))
+- Copy only the root .env into a new worktree
+  ([faa3335](https://github.com/pawelad/cubert/commit/faa3335c691c79862034a0c5c403650f383f32fd))
+
+#### Release
+
+- Name the way out when a release stops halfway
+  ([62f592e](https://github.com/pawelad/cubert/commit/62f592e16b4811b43671dba5995a8e991abafd3a))
+
+#### Audit
+
+- Scan the locks of npm tools
+  ([0d0beac](https://github.com/pawelad/cubert/commit/0d0beac229e248600b108676a5a86e01e22f74cd))
+- Run every CI audit after one of them fails
+  ([3445cc3](https://github.com/pawelad/cubert/commit/3445cc3e028663427bceace96e1436a6adf876f1))
+
+#### OpenTofu
+
+- Ignore every saved plan that the task help suggests
+  ([7471c38](https://github.com/pawelad/cubert/commit/7471c38bed8f4bb08ae0d8fdf08ed05f0a67fa15))
+- Back up the state after an apply that fails halfway
+  ([58843a4](https://github.com/pawelad/cubert/commit/58843a48a41a8cd03716e659dddbb17203cbf58d))
+
+#### Ansible
+
+- Check the variables next to an inventory file for env lookups
+  ([e45a6f4](https://github.com/pawelad/cubert/commit/e45a6f46ee2f25a4cb768128134672c9bc940f95))
+- Let yamllint skip a file that ansible-vault encrypted
+  ([59555c8](https://github.com/pawelad/cubert/commit/59555c8833529179c18a05b60243e355f913657d))
+
+#### OpenSpec
+
+- Have tasks.md read the proposal in changes-only
+  ([2b393e5](https://github.com/pawelad/cubert/commit/2b393e5ea68b351d1029f7d43708b3a4081e8cce))
+
+#### Template
+
+- Reject answers that render a broken project
+  ([f79b4c2](https://github.com/pawelad/cubert/commit/f79b4c2ffc93b395445c36c9c30e9f293bfd8850))
+- Wrap a long description in AGENTS.md
+  ([6268439](https://github.com/pawelad/cubert/commit/6268439ea9a431ec23d501743b4c478e479b8f3a))
+
+#### Agent rules
+
+- Name specs only in projects that have them
+  ([214d2b8](https://github.com/pawelad/cubert/commit/214d2b8e9e143dcdc9db3f42a1be8edfb599c0dd))
+
 ## [0.10.1] - 2027-01-01
 
 ### Features
