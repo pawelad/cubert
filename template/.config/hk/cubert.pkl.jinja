@@ -106,6 +106,15 @@ steps {
   }
 [% endif %]
 [% if ansible %]
+  // `ansible-vault encrypt` writes a file that is not YAML, and it cannot hold a `---`.
+  ["yamllint"] {
+    check = #"""
+      for file in {{files}}; do
+        case "$(head -n 1 "$file")" in '$ANSIBLE_VAULT;'*) ;; *) set -- "$@" "$file" ;; esac
+      done
+      [ "$#" -eq 0 ] || yamllint --strict "$@"
+      """#
+  }
   // The yamllint step checks these files with the project's rules. ansible-lint's own
   // yaml rule would load yamllint's defaults: it runs in the Ansible directory, where
   // the root `.yamllint` cannot resolve its relative `extends`.

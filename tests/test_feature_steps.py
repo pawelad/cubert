@@ -1,4 +1,4 @@
-"""Run the hk steps that cubert.pkl adds for the Docker option."""
+"""Run the hk steps that cubert.pkl adds for the Docker and Ansible options."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 pytestmark = pytest.mark.skipif(
-    any(shutil.which(tool) is None for tool in ("copier", "hk", "pkl")),
-    reason="needs copier, hk and pkl on PATH",
+    any(shutil.which(tool) is None for tool in ("copier", "hk", "pkl", "yamllint")),
+    reason="needs copier, hk, pkl and yamllint on PATH",
 )
 
 HEALTH = "    healthcheck:\n"
@@ -23,7 +23,9 @@ HEALTH = "    healthcheck:\n"
 
 @pytest.fixture(scope="module")
 def project(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    project = render_template(tmp_path_factory.mktemp("render"), docker="true")
+    project = render_template(
+        tmp_path_factory.mktemp("render"), docker="true", ansible="true"
+    )
     run(["git", "init", "--quiet"], project)
     return project
 
@@ -92,6 +94,16 @@ def test_localhost_outside_a_healthcheck_passes(
     result = hk_check(project, "healthcheck-host", name, text)
 
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_yamllint_skips_a_vault_file_and_still_checks_the_others(project: Path) -> None:
+    vault = "$ANSIBLE_VAULT;1.1;AES256\n6162\n"
+    result = hk_check(project, "yamllint", "group_vars/all/vault.yml", vault)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    result = hk_check(project, "yamllint", "group_vars/all/vars.yml", "a: 1\na: 2\n")
+    assert result.returncode != 0
+    assert "duplication of key" in result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("name", ["Dockerfile.j2", "Dockerfile.dockerignore"])
