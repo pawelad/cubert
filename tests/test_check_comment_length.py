@@ -80,6 +80,11 @@ def test_other_extensions_are_skipped(tmp_path: Path) -> None:
     assert run_on(tmp_path, "a.sh", prose(MAX + 1, "# ")) == 0
 
 
+def test_comment_lines_inside_a_string_do_not_count(tmp_path: Path) -> None:
+    text = f'SCRIPT = """\n{prose(MAX + 1, "# ")}"""\n'
+    assert run_on(tmp_path, "a.py", text) == 0
+
+
 def test_each_module_extension_is_checked(tmp_path: Path) -> None:
     for name in ("a.mts", "a.cts", "a.jsx", "a.cjs"):
         assert run_on(tmp_path, name, prose(MAX + 1, "// ")) == 1, name

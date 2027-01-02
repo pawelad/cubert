@@ -12,8 +12,10 @@ blocks and PEP 723 metadata blocks don't count.
 from __future__ import annotations
 
 import ast
+import io
 import re
 import sys
+import tokenize
 from pathlib import Path
 
 MAX_PROSE_LINES = 8
@@ -75,11 +77,17 @@ def _python_blocks(source: str) -> list[tuple[int, int]]:
             )
 
     lines = source.splitlines()
+    # A `#` line inside a string is no comment, so the tokenizer decides.
+    comments = {
+        token.start[0] - 1
+        for token in tokenize.generate_tokens(io.StringIO(source).readline)
+        if token.type == tokenize.COMMENT and not token.line[: token.start[1]].strip()
+    }
     index = 0
     while index < len(lines):
-        if lines[index].lstrip().startswith("#") and not lines[index].startswith("#!"):
+        if index in comments and not lines[index].startswith("#!"):
             end = index
-            while end < len(lines) and lines[end].lstrip().startswith("#"):
+            while end in comments:
                 end += 1
             body = [line.lstrip().lstrip("#:").strip() for line in lines[index:end]]
             blocks.append((index + 1, _prose_length(body, stop_at=SECTION_HEADER)))
