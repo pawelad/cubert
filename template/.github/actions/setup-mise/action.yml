@@ -30,7 +30,7 @@ runs:
           exit 1
         fi
         echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
-        prefix="mise-${RUNNER_OS}-${VERSION}-${TOOLS// /_}"
+        prefix="mise-${RUNNER_OS}-${RUNNER_ARCH}-${VERSION}-${TOOLS// /_}"
         {
           echo "prefix=${prefix}"
           echo "key=${prefix}-${CONFIG_HASH}"

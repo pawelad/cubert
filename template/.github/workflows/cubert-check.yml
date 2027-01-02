@@ -28,8 +28,8 @@ jobs:
         uses: "actions/cache@v6.1.0"
         with:
           path: "~/.cache/opentofu/plugins"
-          key: "opentofu-providers-${{ runner.os }}-${{ hashFiles('**/.terraform.lock.hcl') }}"
-          restore-keys: "opentofu-providers-${{ runner.os }}-"
+          key: "opentofu-providers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/.terraform.lock.hcl') }}"
+          restore-keys: "opentofu-providers-${{ runner.os }}-${{ runner.arch }}-"
 
       # The collections path can hold tracked collections. The key covers them, so a
       # restore never puts back an old copy. Exact keys only.
@@ -39,7 +39,7 @@ jobs:
         uses: "actions/cache/restore@v6.1.0"
         with:
           path: "**/collections/ansible_collections"
-          key: "ansible-collections-${{ runner.os }}-${{ hashFiles('**/requirements.yml', '**/collections/**') }}"
+          key: "ansible-collections-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/requirements.yml', '**/collections/**') }}"
 
       - name: "Install Ansible collections"
         if: "steps.collections.outcome == 'success'"
