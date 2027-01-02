@@ -150,6 +150,9 @@ steps {
   // Offline, so it checks relative links and their anchors only. `mise run audit` checks
   // the URLs, without anchors: many sites build them with JavaScript. A root
   // `lychee.toml` layers on the shared config, which lychee would not load by itself.
+  // A renamed heading or a moved file breaks links in files that did not change, so the
+  // step adds every tracked Markdown file, less the step's own `exclude`. hk passes no
+  // symlink, and the links of a linked file would resolve from the wrong directory.
   // lychee applies its `exclude_path` only to files that it finds, so the step keeps
   // only the files that a walk finds. No flag drops lychee's summary line, so only a
   // failure shows the output.
@@ -158,16 +161,16 @@ steps {
     exclude = frozenPaths
     check = """
       config='--config .config/lychee.toml'
-      set -- {{files}}
+      files="$({ printf '%s\\n' {{files}}; git -c core.quotePath=false ls-files -- '*.md'; } \\
+        | grep -vE '\(excludePattern(exclude))' | sort -u \\
+        | while IFS= read -r file; do if [ -f "$file" ] && [ ! -L "$file" ]; then printf './%s\\n' "$file"; fi; done)"
       if [ -f lychee.toml ]; then
         config="$config --config lychee.toml"
         found="$(lychee --offline --dump-inputs --hidden $config .)" || exit 1
-        for file do
-          shift
-          if printf '%s\\n' "$found" | grep -qFx -- "./$file"; then set -- "$@" "$file"; fi
-        done
+        files="$({ printf '%s\\n' "$files"; printf '%s\\n' "$found" | sort -u; } | sort | uniq -d)"
       fi
-      if [ "$#" -gt 0 ] && ! out="$(lychee --offline --include-fragments --no-progress $config "$@")"; then
+      [ -n "$files" ] || exit 0
+      if ! out="$(printf '%s\\n' "$files" | lychee --offline --include-fragments --no-progress $config --files-from -)"; then
         printf '%s\\n' "$out"
         exit 1
       fi
@@ -297,7 +300,13 @@ local allowLineSteps = List("no-british-english", "no-em-dashes")
 local function globList(glob: (String | List<String> | Regex)?): List<String> =
   if (glob is String) List(glob) else if (glob is List<String>) glob else List()
 // hk matches a glob from the root, and its `*` also matches a slash.
-local function globRegex(glob: String): Regex = Regex(glob.replaceAllMapped(Regex(#"\*\*/|\*\*|\*|\?|\[!|[{},.+()|^$\\]"#), (m) ->
+local function globRegex(glob: String): Regex = Regex(globPattern(glob))
+// An empty exclude gives a pattern that matches no path: none starts with a slash.
+local function excludePattern(exclude: (String | List<String> | Regex)?): String =
+  if (exclude is Regex) exclude.pattern
+  else if (globList(exclude).isEmpty) "^/"
+  else "^(" + globList(exclude).map((g) -> globPattern(g.replaceAll(Regex("/+$"), ""))).join("|") + ")(/.*)?$"
+local function globPattern(glob: String): String = glob.replaceAllMapped(Regex(#"\*\*/|\*\*|\*|\?|\[!|[{},.+()|^$\\]"#), (m) ->
   if (m.value == "**/") "(.*/)?"
   else if (m.value == "**" || m.value == "*") ".*"
   else if (m.value == "?") "."
@@ -306,7 +315,7 @@ local function globRegex(glob: String): Regex = Regex(glob.replaceAllMapped(Rege
   else if (m.value == "}") ")"
   else if (m.value == ",") "|"
   else "\\" + m.value
-))
+)
 // An exclude is a glob, so the test puts `x` in place of each wildcard: `*.json` becomes
 // `x.json`. hk also skips the files under an excluded directory, so an exclude that ends
 // in a wildcard or a slash, or whose last name has no dot, can hold any file.

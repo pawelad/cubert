@@ -31,6 +31,7 @@ def project(tmp_path: Path) -> Path:
     for path in ("legacy/old.md", "docs/new.md"):
         (tmp_path / path).parent.mkdir(parents=True)
         (tmp_path / path).write_text("[gone](missing.md)\n")
+    run(["git", "init", "--quiet"], tmp_path)
     return tmp_path
 
 
@@ -96,3 +97,71 @@ def test_lychee_fails_on_a_link_to_a_missing_heading(check: str, project: Path) 
     assert result.returncode != 0
     assert "old.md#moved" in result.stdout
     assert "old.md#kept-section" not in result.stdout
+
+
+def test_lychee_finds_a_broken_link_in_a_tracked_file_that_did_not_change(
+    check: str, project: Path
+) -> None:
+    (project / "legacy/old.md").write_text("# Old\n\n## Renamed\n")
+    (project / "docs/new.md").write_text("[moved](../legacy/old.md#section)\n")
+    (project / "docs/draft.md").write_text("[untracked](nowhere.md)\n")
+    run(["git", "add", "docs/new.md"], project)
+
+    result = run_check(check, project, "legacy/old.md")
+
+    assert result.returncode != 0
+    assert "old.md#section" in result.stdout
+    assert "nowhere.md" not in result.stdout
+
+
+def test_lychee_skips_a_frozen_or_deleted_tracked_file(
+    check: str, project: Path
+) -> None:
+    (project / "docs/new.md").write_text("# New\n")
+    frozen = project / "docs/vendor/upstream.md"
+    frozen.parent.mkdir()
+    frozen.write_text("[gone](missing.md)\n")
+    run(["git", "add", "--all"], project)
+    (project / "legacy/old.md").unlink()
+
+    result = run_check(check, project, "docs/new.md")
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_lychee_accepts_a_github_link_to_a_source_line(
+    check: str, project: Path
+) -> None:
+    (project / "legacy/old.md").write_text("# Old\n")
+    (project / "docs/new.md").write_text("[line](../legacy/old.md?plain=1#L1)\n")
+
+    result = run_check(check, project, "docs/new.md")
+
+    assert result.returncode == 0, result.stdout
+
+
+def test_lychee_skips_a_tracked_symlink(check: str, project: Path) -> None:
+    (project / "legacy/old.md").write_text("# Old\n")
+    (project / "docs/new.md").write_text("[old](../legacy/old.md)\n")
+    (project / "NEW.md").symlink_to("docs/new.md")
+    run(["git", "add", "--all"], project)
+
+    result = run_check(check, project, "docs/new.md")
+
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("exclude", ['List("legacy/")', 'Regex("old[.]md$")'])
+def test_lychee_skips_a_slash_or_regex_exclude(project: Path, exclude: str) -> None:
+    base = ROOT / "template/.config/hk/base.pkl"
+    (project / "hk.pkl").write_text(
+        f'amends "{base}"\nsteps {{ ["lychee"] {{ exclude = {exclude} }} }}\n'
+    )
+    config = json.loads(run(["pkl", "eval", "--format", "json", "hk.pkl"], project))
+    (project / "docs/new.md").write_text("# New\n")
+    run(["git", "add", "--all"], project)
+
+    check = config["steps"]["lychee"]["check"]
+    result = run_check(check, project, "docs/new.md")
+
+    assert result.returncode == 0, result.stdout
