@@ -71,6 +71,9 @@ updates:
         update-types: ["minor", "patch"]
 [% endif %]
 [% if docker %]
+[# TODO: Add a group for major updates with `group-by: "dependency-name"` to both Docker
+   entries, so one image in two directories gets one pull request, when Dependabot has
+   https://github.com/dependabot/dependabot-core/issues/14780 #]
 
   - package-ecosystem: "docker"
     # A plain "/" scans only the root, and images often live in app directories.
