@@ -32,7 +32,11 @@ if args[:2] == ["item", "list"]:
         with open(os.environ["EDIT"], "a") as fnox:
             fnox.write('OTHER = { provider = "proton", value = "O/o" }\\n')
     titles = os.environ["PASS_ITEMS"].split(",")
-    print(json.dumps({"items": [{"title": title} for title in titles]}))
+    # As pass-cli 2.8.2 prints it. A `~` marks a trashed item.
+    print(json.dumps({"items": [
+        {"title": title.strip("~"), "state": "Trashed" if "~" in title else "Active"}
+        for title in titles
+    ]}))
 """
 STUB_FNOX = """#!/bin/sh
 printf '%s\\n' "{\\"args\\": \\"$*\\", \\"cwd\\": \\"$(basename "$PWD")\\"}" >> "$CALLS"
@@ -206,6 +210,9 @@ def test_text_on_a_secret_entry_fails_before_any_write(project: Path) -> None:
     assert calls == []
 
 
+NEW_ANSIBLE = {"for": "ansible", "description": "d"}
+
+
 @pytest.mark.parametrize(
     ("args", "usage", "stdin", "error"),
     [
@@ -213,8 +220,13 @@ def test_text_on_a_secret_entry_fails_before_any_write(project: Path) -> None:
         (("NEW", "Item/field"), {"for": "ansible"}, "v", "needs --description"),
         (("NEW", "Item/Field"), {"for": "ansible"}, "v", "snake_case field"),
         (("NEW", "field"), {"for": "ansible"}, "v", "snake_case field"),
+        (("NEW", "Vault/Item/field"), {"for": "ansible"}, "v", "without a slash"),
+        (("NEW", "id:abc/field"), {"for": "ansible"}, "v", "leading 'id:'"),
         (("1NEW", "Item/field"), {"for": "ansible"}, "v", "environment variable"),
         (("NEW", "Item/field"), {"for": "ansible", "description": "d"}, "\n", "empty"),
+        (("NEW", "Item/field"), NEW_ANSIBLE, " \r\n", "empty"),
+        (("NEW", "Item/field"), NEW_ANSIBLE, " v\n", "trims"),
+        (("NEW", "Item/field"), {"for": "ansible", "description": "d"}, "\0", "binary"),
     ],
 )
 def test_bad_input_fails_before_any_write(
@@ -232,6 +244,27 @@ def test_bad_input_fails_before_any_write(
     assert error in result.stderr
     assert calls == []
     assert (project / "ansible/fnox.toml").read_text() == before
+
+
+@pytest.mark.parametrize(
+    ("items", "error"),
+    [("Item~", "the trash of demo-vault"), ("Item,Item", "has 2 items named Item")],
+)
+def test_an_ambiguous_title_fails_before_any_write(
+    project: Path, items: str, error: str
+) -> None:
+    result, calls = run_task(
+        project,
+        "NEW",
+        "Item/field",
+        items=items,
+        **{"for": "ansible", "description": "d"},
+    )
+
+    assert result.returncode == 1
+    assert error in result.stderr
+    assert [call["args"][:2] for call in calls] == [["item", "list"]]
+    assert "NEW" not in secrets(project, "ansible")
 
 
 def test_a_table_it_cannot_edit_fails_before_any_write(project: Path) -> None:
