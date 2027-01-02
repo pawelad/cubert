@@ -17,8 +17,9 @@ fail_fast = true
 local emDash = "\u{2014}"
 // Stems carry their own suffix group, so `-isation` and `-ising` match too.
 // The bracketed spellings are on purpose, so typos skips this line.
-local britishEnglish = "(organi|customi|optimi|minimi|maximi|initiali|reali|normali|seriali|recogni|authori|categori|prioriti|summari|synchroni|standardi|personali|randomi|saniti|tokeni|finali|locali|capitali|speciali|generali|visuali|moderni|publici|emphasi)s(e|es|ed|er|ers|ing|ation|ations)|analys[e]([^s]|$)|analys(ed|er|ing)|favo[u]rite|colo[u]r|behavio[u]r|labo[u]r|hono[u]r|neighbo[u]r|humo[u]r|rumo[u]r|flavo[u]r|endeavo[u]r|harbo[u]r|vapo[u]r|armo[u]r|odo[u]r|savio[u]r|lice[n]ce|defe[n]ce|offe[n]ce|prete[n]ce|practis(e|ed|es|ing)|cent[r]e|met[r]e|lit[r]e|theat[r]e|fib[r]e|calib[r]e|arte[f]act|specialit(y|ies)|enquir(y|ies|e|ed|ing)|whils[t]|amongs[t]|learn[t]|agein[g]|cheq[u]e|alumini[u]m|manoeuv[r]|marvello[u]s|jewelle[r]y|skilfu[l]|instalmen[t]|enrolmen[t]|scepti[c]|gre[y]|store[y]" // spellchecker:disable-line
-local emoji = "[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}]"
+local britishEnglish = "(organi|customi|optimi|minimi|maximi|initiali|reali|normali|seriali|recogni|authori|categori|prioriti|summari|synchroni|standardi|personali|randomi|saniti|tokeni|finali|locali|capitali|speciali|generali|visuali|moderni|publici|emphasi|utili|apologi|parameteri|containeri|paralleli|stabili|characteri)s(e|es|ed|er|ers|ing|ation|ations)|analys[e]([^s]|$)|analys(ed|er|ing)|favo[u]r|colo[u]r|behavio[u]r|labo[u]r|hono[u]r|neighbo[u]r|humo[u]r|rumo[u]r|flavo[u]r|endeavo[u]r|harbo[u]r|vapo[u]r|armo[u]r|odo[u]r|savio[u]r|lice[n]ce|defe[n]ce|offe[n]ce|prete[n]ce|practis(e|ed|es|ing)|cent[r]e|met[r]e|lit[r]e|theat[r]e|fib[r]e|calib[r]e|arte[f]act|specialit(y|ies)|enquir(y|ies|e|ed|ing)|whils[t]|amongs[t]|learn[t]|agein[g]|cheq[u]e|alumini[u]m|manoeuv[r]|marvello[u]s|jewelle[r]y|skilfu[l]|instalmen[t]|enrolmen[t]|scepti[c]|gre[y]([^h]|$)|store[y]" // spellchecker:disable-line
+// U+FE0F turns a text symbol, such as an arrow, into an emoji.
+local emoji = "[\\x{1F300}-\\x{1FAFF}\\x{1F1E6}-\\x{1F1FF}\\x{2600}-\\x{27BF}\\x{2B50}\\x{2B55}\\x{23E9}-\\x{23F3}\\x{FE0F}]"
 local smartSingleQuote = "\\x{2018}\\x{2019}\\x{201B}\\x{FF07}"
 local smartDoubleQuote = "\\x{201C}\\x{201D}\\x{201F}\\x{FF02}"
 local smartQuote = "[\(smartSingleQuote)\(smartDoubleQuote)]"
@@ -28,7 +29,9 @@ local smartQuote = "[\(smartSingleQuote)\(smartDoubleQuote)]"
 // Each `-comments` twin depends on its full-file step. A project can widen the full-file
 // glob, and then both fixers would rewrite one file in parallel.
 local proseFiles = List("*.md", "*.txt")
-local codeFiles = List("*.py", "*.sh", "*.ts", "*.tsx", "*.js", "*.mjs", "*.toml", "*.yaml", "*.yml", "*.pkl", "*.tf", "*.j2", "*.sql")
+// A file task often has no extension, so its directories match whole.
+local taskFiles = List("mise-tasks/**", ".mise-tasks/**", "mise/tasks/**", ".mise/tasks/**", ".config/mise/tasks/**")
+local codeFiles = List("*.py", "*.sh", "*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs", "*.toml", "*.yaml", "*.yml", "*.pkl", "*.tf", "*.j2", "*.sql") + taskFiles
 local commentFiles = codeFiles + List("*.css")
 // A line that starts with a comment marker. Trailing comments and docstrings are skipped:
 // a regex cannot tell them from a `#` or `"""` inside a string.
@@ -85,7 +88,7 @@ steps {
   ["check-case-conflict"] = Builtins.check_case_conflict
   ["check-merge-conflict"] = Builtins.check_merge_conflict
   ["comment-length"] = new Step {
-    glob = List("*.py", "*.ts", "*.tsx", "*.js", "*.mjs")
+    glob = List("*.py", "*.ts", "*.tsx", "*.mts", "*.cts", "*.js", "*.jsx", "*.mjs", "*.cjs")
     exclude = List("**/migrations/**")
     check = ".config/hk/checks/check_comment_length.py {{files}}"
   }
@@ -119,7 +122,9 @@ steps {
     check = """
       bad=0
       for f in {{files}}; do
-        if [ "$(head -c 2 "$f")" = '#!' ] && [ ! -x "$f" ]; then
+        # Rust starts an inner attribute with `#![`.
+        case "$(head -c 3 "$f" | tr -d '\\0')" in '#!/' | '#! ') ;; *) continue ;; esac
+        if [ ! -x "$f" ]; then
           echo "$f: has a shebang but is not executable (chmod +x)" >&2
           bad=1
         fi
@@ -128,7 +133,7 @@ steps {
       """
   }
   ["file-length"] = new Step {
-    glob = List("*.py", "*.ts", "*.tsx")
+    glob = List("*.py", "*.ts", "*.tsx", "*.mts", "*.cts")
     exclude = List("**/migrations/**")
     check = ".config/hk/checks/check_file_length.py {{files}}"
   }
@@ -191,11 +196,12 @@ steps {
     check = "grep -inHE '\(commentLine).*(\(britishEnglish))' {{files}} \(skipAllowed) && exit 1 || exit 0"
   }
   // A run of # counts only alone on its line: `###### Fine print` is a Markdown heading.
+  // A `--` opener needs a space: a docstring can underline a title with hyphens.
   ["no-dividers"] = new Step {
-    glob = codeFiles
+    glob = commentFiles
     exclude = frozenPaths
     check = """
-      if grep -nHE '^[[:space:]]*(#|//|--)[[:space:]]*([-=*~]{5,}|#{5,}[[:space:]]*$)' {{files}}; then
+      if grep -nHE '^[[:space:]]*(#|//|/\\*|--[[:space:]])[[:space:]]*([-=*~]{4,}|(\u{2500}|\u{2501}|\u{2550}){4,}|#{5,}[[:space:]]*$)' {{files}}; then
         echo 'Remove decorative comment dividers and banners.' >&2
         exit 1
       fi
@@ -206,7 +212,8 @@ steps {
     glob = proseFiles
     exclude = frozenPaths
     check = "grep -nH -- '\(emDash)' {{files}} \(skipAllowed) && exit 1 || exit 0"
-    fix = "perl -pi -e 's/\(emDash)/-/g unless m{\(allowLine)}' {{files}}"
+    // A hyphen at the start of a line makes a Markdown list, so a person rewrites that one.
+    fix = "perl -pi -e 's/\(emDash)/-/g unless m{\(allowLine)} || m{^[\\s>]*\(emDash)}' {{files}}"
   }
   // The fixer rewrites comment lines only, so a string in code stays as written.
   ["no-em-dashes-comments"] = new Step {
@@ -362,9 +369,15 @@ hooks {
       ["changelog-scope"] = new Step {
         check = ".config/hk/checks/check_commit_scope.py --file {{commit_msg_file}}"
       }
-      // Git strips `#` lines after this hook runs, so they are skipped here.
+      // Git strips `#` lines after this hook runs, so they are skipped here. So is the
+      // diff that `git commit -v` adds below its scissors line.
       ["commit-msg-wording"] = new Step {
-        check = "! grep -v '^#' {{commit_msg_file}} | grep -niE -e '\(emDash)' -e '\(britishEnglish)'"
+        check = """
+          if sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' {{commit_msg_file}} | grep -niE -e '\(emDash)' -e '\(britishEnglish)'; then
+            echo 'Write the message in American English, with no em dashes.' >&2
+            exit 1
+          fi
+          """
       }
       ["no-co-authored-by"] = new Step {
         check = "if grep -qi '^co-authored-by:' {{commit_msg_file}}; then echo 'Remove the Co-Authored-By trailer.' >&2; exit 1; fi"

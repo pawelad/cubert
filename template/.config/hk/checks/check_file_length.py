@@ -15,7 +15,7 @@ from pathlib import Path
 
 MAX_FILE_LINES = 1500
 
-CHECKED_EXTENSIONS = {".py", ".ts", ".tsx"}
+CHECKED_EXTENSIONS = {".py", ".ts", ".tsx", ".mts", ".cts"}
 
 
 def main(paths: list[str]) -> int:

@@ -32,7 +32,7 @@ DIRECTIVE = re.compile(
 # A PEP 723 block, such as `# /// script`, as it reads once the `#` is stripped.
 METADATA = re.compile(r"^///( [a-zA-Z0-9-]+)?$")
 PY_EXTENSIONS = {".py"}
-TS_EXTENSIONS = {".ts", ".tsx", ".js", ".mjs"}
+TS_EXTENSIONS = {".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"}
 
 
 def _prose_length(lines: list[str], *, stop_at: re.Pattern[str]) -> int:

@@ -84,6 +84,7 @@ they check depends on the file:
 | ------------------ | ----------------------------------------------------- |
 | Markdown and text  | The whole file                                        |
 | Code and config    | Comment lines only. A string can name an external API |
+| Commit messages    | American English and em dashes                        |
 | Data, such as JSON | Nothing                                               |
 
 To keep one line as written, end it with a `spellchecker:disable-line` comment, such as

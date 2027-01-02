@@ -78,3 +78,8 @@ def test_jsdoc_over_the_cap_fails(tmp_path: Path) -> None:
 
 def test_other_extensions_are_skipped(tmp_path: Path) -> None:
     assert run_on(tmp_path, "a.sh", prose(MAX + 1, "# ")) == 0
+
+
+def test_each_module_extension_is_checked(tmp_path: Path) -> None:
+    for name in ("a.mts", "a.cts", "a.jsx", "a.cjs"):
+        assert run_on(tmp_path, name, prose(MAX + 1, "// ")) == 1, name

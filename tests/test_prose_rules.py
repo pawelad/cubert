@@ -19,11 +19,16 @@ MARKER = "spellchecker:disable-line"
 
 
 @pytest.fixture(scope="module")
-def steps() -> dict[str, dict[str, Any]]:
+def config() -> dict[str, Any]:
     base = ROOT / "template/.config/hk/base.pkl"
-    config: dict[str, Any] = json.loads(
+    evaluated: dict[str, Any] = json.loads(
         run(["pkl", "eval", "--format", "json", str(base)], ROOT)
     )
+    return evaluated
+
+
+@pytest.fixture(scope="module")
+def steps(config: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return config["steps"]
 
 
@@ -181,3 +186,82 @@ def test_comment_twin_runs_after_its_full_file_step(
     steps: dict[str, dict[str, Any]], twin: str, full: str
 ) -> None:
     assert steps[twin]["depends"] == [full]
+
+
+@pytest.mark.parametrize(
+    ("step", "line", "status"),
+    [
+        ("no-british-english", "In favour of it.", 1),  # spellchecker:disable-line
+        ("no-british-english", "Parallelise the jobs.", 1),  # spellchecker:disable-line
+        ("no-british-english", "A greyhound runs.", 0),
+        ("no-british-english", "It is grey", 1),  # spellchecker:disable-line
+        ("no-emojis", "A star \u2b50", 1),
+        ("no-emojis", "Up \u2b06\ufe0f", 1),
+        ("no-emojis", "Flag \U0001f1f5\U0001f1f1", 1),
+        ("no-emojis", "A plain arrow \u2192", 0),
+        ("no-dividers", "# " + "\u2500" * 5, 1),
+        ("no-dividers", "# ---- Helpers ----", 1),
+        ("no-dividers", "/* ===== */", 1),
+        ("no-dividers", "-" * 8, 0),
+        ("no-dividers", "# --- a diff header", 0),
+        ("executable-shebangs", "#!/bin/sh", 1),
+        ("executable-shebangs", "#![allow(unused)]", 0),
+    ],
+)
+def test_pattern_steps_find_what_their_rule_names(
+    tmp_path: Path,
+    steps: dict[str, dict[str, Any]],
+    step: str,
+    line: str,
+    status: int,
+) -> None:
+    path = tmp_path / "sample"
+    path.write_text(f"{line}\n")
+
+    assert run_step(steps[step]["check"], path).returncode == status
+
+
+@pytest.mark.parametrize("prefix", ["", "> "])
+def test_em_dash_fixer_leaves_a_line_that_would_become_a_list_item(
+    tmp_path: Path, steps: dict[str, dict[str, Any]], prefix: str
+) -> None:
+    path = tmp_path / "notes.md"
+    text = f"{prefix}{EM_DASH} Leonardo\n"
+    path.write_text(text)
+
+    assert run_step(steps["no-em-dashes"]["fix"], path).returncode == 0
+
+    assert path.read_text() == text
+    assert run_step(steps["no-em-dashes"]["check"], path).returncode == 1
+
+
+@pytest.mark.parametrize("glob", ["mise-tasks/**", ".config/mise/tasks/**", "*.mts"])
+def test_comment_rules_cover_file_tasks_and_module_extensions(
+    steps: dict[str, dict[str, Any]], glob: str
+) -> None:
+    for name in ("no-dividers", "no-em-dashes-comments", "no-emojis-comments"):
+        assert glob in steps[name]["glob"]
+
+
+SCISSORS = "# ------------------------ >8 ------------------------"
+
+
+@pytest.mark.parametrize(
+    ("message", "status"),
+    [
+        (f"docs: add a box\n{SCISSORS}\n+.colour-box {{}}\n", 0),
+        ("docs: add a colour\n", 1),
+        (f"docs: add a {EM_DASH} dash\n", 1),
+    ],
+)
+def test_commit_wording_reads_only_the_message(
+    tmp_path: Path, config: dict[str, Any], message: str, status: int
+) -> None:
+    check = config["hooks"]["commit-msg"]["steps"]["commit-msg-wording"]["check"]
+    path = tmp_path / "COMMIT_EDITMSG"
+    path.write_text(message)
+
+    result = run_step(check.replace("{{commit_msg_file}}", "{{files}}"), path)
+
+    assert result.returncode == status
+    assert ("American English" in result.stderr) == (status == 1)
