@@ -32,7 +32,12 @@ jobs:
           types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
           pattern="^(${types})(\\([a-z0-9-]+\\))?!?: [^ ].*$"
           if [[ ! "$TITLE" =~ $pattern ]]; then
-            echo "::error::Use a Conventional Commit title, kebab-case scope: $TITLE"
+            echo "::error::Use a Conventional Commit title, kebab-case scope. A revert is 'revert: <subject>': $TITLE"
+            exit 1
+          fi
+          # The bytes of U+2014. The commit-msg hook has the same rule.
+          if [[ "$TITLE" == *$'\xe2\x80\x94'* ]]; then
+            echo "::error::Write the title without an em dash: $TITLE"
             exit 1
           fi
           python3 .config/hk/checks/check_commit_scope.py --subject "$TITLE"
