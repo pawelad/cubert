@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 [git-cliff](https://git-cliff.org) generates them from the Conventional Commits history.
 Do not edit past entries by hand.
 
+## [0.11.1] - 2027-01-02
+
+### Features
+
+#### Agent rules
+
+- Squash pull requests
+  ([bdfb19e](https://github.com/pawelad/cubert/commit/bdfb19ee5f0ce359669feda0d8e7cd0e11436a1c))
+
 ## [0.11.0] - 2027-01-02
 
 ### Breaking Changes
