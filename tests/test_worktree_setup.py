@@ -96,22 +96,31 @@ def project(tmp_path_factory: pytest.TempPathFactory) -> Project:
     worktrunk = tomllib.loads((ROOT / "mise.toml").read_text())["tools"]["worktrunk"]
     (primary / "mise.toml").write_text(f'[tools]\nworktrunk = "{worktrunk}"\n')
     links = primary / ".worktreelinks"
-    links.write_text(f"{links.read_text()}secrets/token\n")
+    # A leading slash, trailing spaces and CRLF are natural in a gitignore-like file.
+    odd = "/secrets/anchored\nsecrets/spaces  \nsecrets/crlf\r\n../escape/dir/\n"
+    odd += "secrets/.\n.agents/tracked.md\n"
+    links.write_text(f"{links.read_text()}secrets/token\n{odd}")
     run(["git", "init", "--quiet", "--initial-branch", "main"], primary, env)
     run(["git", "add", "--all"], primary, env)
+    (primary / ".agents").mkdir()
+    (primary / ".agents/tracked.md").write_text("tracked\n")
+    run(["git", "add", "--force", ".agents/tracked.md"], primary, env)
     commit = ["git", "commit", "--quiet", "--no-verify", "-m", "chore: render"]
     run(commit, primary, env)
 
     # Untracked files that only the primary checkout has.
     (primary / ".env").write_text("DEMO=1\n")
     (primary / "src/opentofu/.env").write_text("TOFU=1\n")
+    (primary / "src/nested").mkdir()
+    (primary / "src/nested/.env").write_text("NESTED=1\n")
     # No tracked file holds the Ansible directory open.
     (primary / "src/ansible").mkdir(parents=True)
     (primary / "src/ansible/.vault_pass").write_text("vault\n")
     for name in AGENT_DIRS:
         (primary / name).mkdir()
     (primary / "secrets").mkdir()
-    (primary / "secrets/token").write_text("secret\n")
+    for name in ("token", "anchored", "spaces", "crlf"):
+        (primary / "secrets" / name).write_text("secret\n")
 
     hooks = primary / ".git/hooks"
     hooks.mkdir(exist_ok=True)
@@ -141,12 +150,37 @@ def test_agent_dir_missing_in_primary_is_not_linked(project: Project) -> None:
 
 @pytest.mark.parametrize(
     "path",
-    ["src/opentofu/.env", "src/ansible/.vault_pass", "secrets/token"],
+    [
+        "src/opentofu/.env",
+        "src/ansible/.vault_pass",
+        "secrets/token",
+        "secrets/anchored",
+        "secrets/spaces",
+        "secrets/crlf",
+    ],
 )
 def test_worktreelinks_path_links_to_primary(project: Project, path: str) -> None:
     link = project.worktree / path
     assert link.is_symlink()
     assert link.resolve() == (project.primary / path).resolve()
+
+
+def test_worktreelinks_path_outside_the_project_is_skipped(project: Project) -> None:
+    assert not (project.primary.parent / "escape").exists()
+    assert "skip ../escape/dir/ in .worktreelinks" in project.hook_output
+
+
+def test_worktreelinks_path_with_a_dot_segment_is_skipped(project: Project) -> None:
+    assert "skip secrets/. in .worktreelinks" in project.hook_output
+
+
+def test_tracked_agent_dir_gives_no_advice_to_move_it(project: Project) -> None:
+    assert project.worktree.joinpath(".agents/tracked.md").is_file()
+    assert "skip .agents," not in project.hook_output
+
+
+def test_tracked_worktreelinks_path_names_its_fix(project: Project) -> None:
+    assert "git rm -r --cached .agents/tracked.md" in project.hook_output
 
 
 def test_worktreelinks_dir_missing_in_primary_is_created_and_linked(
@@ -163,6 +197,10 @@ def test_worktreeinclude_file_is_copied(project: Project) -> None:
     assert copy.is_file()
     assert not copy.is_symlink()
     assert copy.read_text() == "DEMO=1\n"
+
+
+def test_nested_env_file_is_not_copied(project: Project) -> None:
+    assert not (project.worktree / "src/nested/.env").exists()
 
 
 def test_second_checkout_does_nothing(project: Project) -> None:
