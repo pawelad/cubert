@@ -168,6 +168,15 @@ def test_fix_keeps_the_image_variant(
     assert check_docker_pins.main([]) == 0
 
 
+def test_dockerfile_in_a_non_ascii_path_is_checked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    project(tmp_path, monkeypatch, "ARG UV_VERSION=0.13.9\n")
+    (tmp_path / "app-\u00e9").mkdir()
+    (tmp_path / "app-\u00e9/Dockerfile").write_text("ARG UV_VERSION=0.1.0\n")
+    assert check_docker_pins.main([]) == 1
+
+
 def test_fix_drops_the_suffix_of_an_old_prerelease(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

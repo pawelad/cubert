@@ -44,12 +44,12 @@ def mise_pins(path: Path) -> dict[str, tuple[str, str]]:
 def dockerfiles() -> list[Path]:
     """Return the Dockerfiles that git tracks or would track, without templates."""
     listed = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],  # noqa: S607
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],  # noqa: S607
         capture_output=True,
         text=True,
         check=True,
-    ).stdout.splitlines()
-    paths = {Path(line) for line in listed}
+    ).stdout.split("\0")
+    paths = {Path(name) for name in listed if name}
     return sorted(
         path
         for path in paths

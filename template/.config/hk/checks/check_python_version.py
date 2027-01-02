@@ -50,12 +50,12 @@ def python_pin(config: Path) -> str | None:
 def version_files() -> list[Path]:
     """Return each `.python-version` that git tracks or would track."""
     listed = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],  # noqa: S607
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],  # noqa: S607
         capture_output=True,
         text=True,
         check=True,
-    ).stdout.splitlines()
-    paths = {Path(line) for line in listed}
+    ).stdout.split("\0")
+    paths = {Path(name) for name in listed if name}
     return sorted(p for p in paths if p.name == ".python-version" and p.is_file())
 
 

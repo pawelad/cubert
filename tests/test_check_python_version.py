@@ -156,3 +156,9 @@ def test_runs_when_the_python_that_the_file_names_is_missing(project: Path) -> N
         check=False,
     )
     assert "does not match mise.toml python (3.14.11)" in result.stdout, result.stderr
+
+
+def test_file_in_a_non_ascii_path_is_checked(project: Path) -> None:
+    (project / "app-\u00e9").mkdir()
+    (project / "app-\u00e9/.python-version").write_text("3.13.1\n")
+    assert check_python_version.main([]) == 1
