@@ -416,6 +416,12 @@ expect_hook_failure() {
     echo "render: $step passed on a known $feature error" >&2
     return 1
   fi
+  # hk also fails when no step has this name, and then no check ran.
+  if grep -q '^Error: unknown step' <<<"$log"; then
+    echo "$log"
+    echo "render: hk has no step $step" >&2
+    return 1
+  fi
   # With a terminal, ansible-lint wraps rule names in color and hyperlink escapes.
   if [ -n "$expected" ] \
     && ! perl -pe 's/\e\][^\e]*\e\\//g; s/\e\[[0-9;]*m//g' <<<"$log" | grep -qF -- "$expected"; then
