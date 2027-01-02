@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import tomllib
 from pathlib import Path
 
 import pytest
 
-from tests.support import project_env, render_template
+from tests.support import project_env, render_template, run
 
 
 def validate_data_dir(project: Path) -> str:
@@ -119,3 +120,16 @@ def test_lock_installs_modules_into_the_data_dir_that_providers_lock_reads(
     assert init.startswith(f"{name} init -backend=false")
     assert ("-upgrade" in init) == (upgrade == "true")
     assert lock.startswith(f"{name} providers lock")
+
+
+def test_git_ignores_the_plan_name_that_the_help_suggests(tmp_path: Path) -> None:
+    project = render_template(tmp_path, opentofu="true", openspec="none")
+    run(["git", "init", "--quiet"], project)
+    help_text = (project / ".config/mise/tasks/opentofu/plan").read_text()
+    [suggested] = re.findall(r"such as -out=(\S+)", help_text)
+
+    for name in (suggested, "tfplan", "plans/a.tofuplan", "plans/a.tfplan"):
+        plan = project / "opentofu" / name
+        plan.parent.mkdir(exist_ok=True)
+        plan.touch()
+        run(["git", "check-ignore", "--quiet", f"opentofu/{name}"], project)

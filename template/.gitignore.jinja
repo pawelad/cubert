@@ -35,8 +35,9 @@ node_modules/
 # Variables and saved plans can hold secrets, even when the state is encrypted.
 [[ opentofu_dir ]]/*.tfvars
 [[ opentofu_dir ]]/*.tfvars.json
-[[ opentofu_dir ]]/*.tfplan
-[[ opentofu_dir ]]/*.tofuplan
+[[ opentofu_dir ]]/**/*.tfplan
+[[ opentofu_dir ]]/**/*.tofuplan
+[[ opentofu_dir ]]/**/tfplan
 # A crash log can hold credentials from the provider configuration.
 [[ opentofu_dir ]]/crash.log
 [[ opentofu_dir ]]/crash.*.log
