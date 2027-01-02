@@ -227,9 +227,9 @@ them. These tests read the template itself:
   Each render generates its own lockfile, and its `check` runs zizmor with the full pin
   rule.
 - cubert's CI runs the template's `setup-mise`, so the lockfile also lists its actions,
-  at the SHAs that `setup-mise` pins. A Dependabot bump to `setup-mise` does not update
-  the lockfile, and GitHub rejects the run. Run `gh-actions-lock` on the pull request
-  branch and push the result.
+  at the SHAs that `setup-mise` pins. Dependabot updates both in one pull request. After
+  you edit a pin in `setup-mise` by hand, run `gh-actions-lock`, or GitHub rejects the
+  run.
 
 ## Releases
 
