@@ -302,3 +302,20 @@ and you can repeat it.
 
 Run Copier only through this task. Copier commits in temporary repos, and global hk
 hooks there drop `mise.lock` from the update. The task runs Copier with `HK=0`.
+
+### Changing an option
+
+An update never edits a project-owned file. After `-d <question>=<answer>`, edit these
+by hand, then run `mise run setup`:
+
+| Change                            | Edit                                                                         |
+| --------------------------------- | ---------------------------------------------------------------------------- |
+| `docker`                          | Add `.config/dprint-docker.json` to `extends` in `dprint.json`               |
+| `python`, `typescript`, `ansible` | Add the dependency command to `[tasks.install]` in `mise.toml`               |
+| `opentofu`, `ansible`             | Add `<opentofu_dir>/.env` or `<ansible_dir>/.vault_pass` to `.worktreelinks` |
+| `opentofu_dir`, `ansible_dir`     | Move the directory with `git mv` first, in a commit of its own               |
+
+To turn an option off, remove the same entries. Remove its tools from `mise.toml` too,
+and delete its project-owned files, such as `cliff.toml` or `.python-version`. For
+`secrets_provider`, see
+[Operator credentials](./conventions/infrastructure.md#operator-credentials).
