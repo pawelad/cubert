@@ -39,7 +39,8 @@ Copy from GitHub, not from a local clone. Copier records the source in
      application jobs, image scans and deployment gates. When those jobs already run
      some `check:<area>` or `test:<area>` tasks, list them in `CI_CHECK_SKIP`.
      `mise run setup` generates `.github/workflows/actions.lock` for every workflow. It
-     also rewrites each SHA pin in a workflow to its tag, so review that diff.
+     also rewrites each SHA pin and short tag in a workflow to the full tag, so review
+     that diff.
    - A path filter that lists `mise.toml` must also list `.config/**` and
      `.python-version`. cubert moves shared mise settings to `.config/mise/`. Move a
      Python version, such as `UV_PYTHON`, to the `python` pin in `mise.toml`. `setup`
@@ -111,8 +112,9 @@ Copy from GitHub, not from a local clone. Copier records the source in
      `mise.lock`.
    - First commit: everything so far, from step 2 on, with `HK=0 git commit`. The new
      hooks reject the old formatting, which the next commit fixes.
-   - Second commit: run `mise run format --all`, and commit the reformat alone. Blame
-     skips that commit, so it must hold no other change.
+   - Second commit: run `mise run format --all`, and commit the reformat alone, also
+     with `HK=0 git commit`. Blame skips that commit, so it must hold no other change.
+     Both commands can report findings that no fixer solves. Step 7 fixes them.
    - Third commit: add the hash of the second one to `.git-blame-ignore-revs`.
 
    Review the reformat before the second commit. Put each fix that you make by hand in

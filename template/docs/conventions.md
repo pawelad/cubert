@@ -103,8 +103,9 @@ path, so `check/repo` is `check:repo`:
 
 `test` runs the suites in parallel. A suite that starts a stack, such as Docker E2E
 tests, can then starve for CPU. Let it wait for the others with
-`[tasks."test:e2e"] wait_for = ["test:backend", "test:frontend"]`. mise then starts it
-after them, in `test` and in `ci:check`. The other suites still run in parallel.
+`wait_for = ["test:backend", "test:frontend"]` under `[tasks."test:e2e"]`. mise then
+starts it after them, in `test` and in `ci:check`. The other suites still run in
+parallel.
 
 ### Project tasks
 

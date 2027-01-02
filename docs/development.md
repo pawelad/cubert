@@ -203,8 +203,9 @@ them. These tests read the template itself:
 - `min_version` in `template/.config/mise/config.toml` is the one mise pin. CI installs
   exactly that release, and an older local mise stops. Bump it by hand, to a release
   that Homebrew ships, so a Homebrew install can meet it.
-- The state backup workflow pins the rclone image by tag and digest inside `run:`, where
-  Dependabot cannot see it. Bump both by hand.
+- Dependabot does not read the state backup workflow, because its file name ends in
+  `.jinja`. Bump its `actions/checkout` tag by hand with the other workflows, and the
+  tag and digest of its rclone image.
 
 ### Dependabot and action pins
 

@@ -36,9 +36,9 @@ how many CI minutes a project spends, so each project sets its own.
 | When                                                                    | Set                                                                 |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Other jobs run some `check:<area>` or `test:<area>` tasks               | `CI_CHECK_SKIP = "check:visualizer test:e2e"` under `[env]`         |
-| Other jobs install the app dependencies                                 | `[tasks."ci:check"] env = { CI_CHECK_SKIP_INSTALL = "1" }`          |
+| Other jobs install the app dependencies                                 | `env = { CI_CHECK_SKIP_INSTALL = "1" }` under `[tasks."ci:check"]`  |
 | A step in the `check` hook then lacks those dependencies, such as `tsc` | `env = { CI_CHECK_SKIP_INSTALL = "1", HK_SKIP_STEPS = "tsc,mypy" }` |
-| The project replaces the job                                            | `[tasks."ci:check"] run = "mise run check:repo"`                    |
+| The project replaces the job                                            | `run = "mise run check:repo"` under `[tasks."ci:check"]`            |
 
 - Set `HK_SKIP_STEPS` on the task, not in `[env]`, so the git hooks keep those steps. A
   linter that a `check:<area>` task runs needs no entry, because it stays out of the
@@ -60,11 +60,12 @@ how many CI minutes a project spends, so each project sets its own.
   `uses: "actions/checkout@v7.0.1"`. A tag can move, so `.github/workflows/actions.lock`
   holds the commit that GitHub runs. Commit it. Copier never writes it, because its
   entries depend on the project's own workflows.
-- `gh-actions-lock` writes the lockfile, and rewrites a SHA pin in a workflow to its
-  tag. `mise run setup` runs it when the lockfile is missing or stale. Run it yourself
-  after you change an action ref by hand, a template update changes one, or Dependabot
-  bumps a composite action of your own. Then review the diff. For an action in a
-  workflow, Dependabot updates the tag and the lockfile together.
+- `gh-actions-lock` writes the lockfile. It rewrites a SHA pin in a workflow to its tag,
+  and a short tag, such as `v4`, to the full one. `mise run setup` runs it when the
+  lockfile is missing or stale. Run it yourself after you change an action ref by hand,
+  a template update changes one, or Dependabot bumps a composite action of your own.
+  Then review the diff. For an action in a workflow, Dependabot updates the tag and the
+  lockfile together.
 - The `actions-lock` hk step checks the lockfile's coverage offline, and
   `audit:actions-lock` checks each locked commit online.
 - A composite action (`action.yml`) and a reusable workflow call from another repository
@@ -77,7 +78,8 @@ how many CI minutes a project spends, so each project sets its own.
   commit, never a file that an earlier step wrote.
 - zizmor enforces the pins, and accepts a tag that the lockfile covers. It also audits
   workflows for injection and credential leaks. arbitre checks workflow syntax, with its
-  `correctness` profile, so the two tools never report the same finding.
+  `correctness` profile. When both report one line, one `# zizmor: ignore[<rule>]`
+  comment silences both.
 
 ## Dependabot
 
