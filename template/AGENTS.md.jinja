@@ -174,8 +174,13 @@ This file holds the rules that no tool checks. Rationale lives in `docs/`.
 - `tasks.md` holds only work you can do before archive. Put later steps in its
   `## Workflow follow-up` section as plain bullets, with no checkboxes.
 - If an active `tasks.md` already lists a follow-up, cite the task and write no prompt.
+[% if openspec == 'spec-driven' %]
 - Keep tasks, design and specs aligned with the implementation during the change. Update
   existing tasks for review fixes.
+[% else %]
+- Keep tasks and design aligned with the implementation during the change. Update
+  existing tasks for review fixes.
+[% endif %]
 - When a change's tasks are done and shipped, suggest `openspec archive`. Archive only
   when the user asks. Never rewrite archived artifacts unless the user asks.
 [% if openspec == 'spec-driven' %]
