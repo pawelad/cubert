@@ -17,9 +17,9 @@ files that it lists.
 
 cubert follows its own template, at the working tree and not at a release:
 
-- `.config/hk`, `.config/lychee.toml`, `.config/typos.toml`, `.config/mise/config.toml`,
-  `.config/git/post-checkout`, `.editorconfig`, `.shellcheckrc` and `.github/zizmor.yml`
-  link into `template/`.
+- `.config/hk`, `.config/lychee.toml`, `.config/osv-scanner.toml`, `.config/typos.toml`,
+  `.config/mise/config.toml`, `.config/git/post-checkout`, `.editorconfig`,
+  `.shellcheckrc` and `.github/zizmor.yml` link into `template/`.
 - `.config/mise/tasks/` links each shared task that cubert can run, under its rendered
   name. `release/preview` links to `release/[% if changelog %]preview[% endif %]`.
 - `.github/workflows/pr-title.yml` is a copy, not a link, because GitHub ignores a

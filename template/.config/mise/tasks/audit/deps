@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-#MISE description="Scan uv.lock, bun.lock and script locks for known vulnerabilities (needs the network)"
+#MISE description="Scan uv.lock, bun.lock, script and tool locks for known vulnerabilities (needs the network)"
 set -euo pipefail
 
 # A project whose app tasks audit their own locks lists them here, so one advisory
 # needs one ignore list. A pattern that matches no lock fails, so a typo skips nothing.
 excludes=()
 read -r -d '' -a excludes <<<"${AUDIT_DEPS_EXCLUDE:-}" || true
-locks="$(git ls-files --cached --others --exclude-standard | grep -E '(^|/)(uv|bun)\.lock$|\.py\.lock$' || true)"
+# quotePath would escape a path such as apps/café, and git still lists a deleted file.
+locks="$(git -c core.quotePath=false ls-files --cached --others --exclude-standard \
+  | grep -E '(^|/)((uv|bun)\.lock|aube-lock\.yaml)$|\.py\.lock$' \
+  | while IFS= read -r lock; do if [ -f "$lock" ]; then printf '%s\n' "$lock"; fi; done || true)"
 for pattern in ${excludes[@]+"${excludes[@]}"}; do
   matched=false
   while IFS= read -r lock; do
@@ -20,6 +23,7 @@ for pattern in ${excludes[@]+"${excludes[@]}"}; do
 done
 
 args=()
+tool_args=()
 while IFS= read -r lock; do
   [ -n "$lock" ] || continue
   for pattern in ${excludes[@]+"${excludes[@]}"}; do
@@ -29,16 +33,33 @@ while IFS= read -r lock; do
   case "$lock" in
     # A PEP 723 script lock (`uv lock --script`) is a uv.lock under another name.
     *.py.lock) args+=(--lockfile "uv.lock:$lock") ;;
+    # mise locks each `npm:` tool with aube, which writes pnpm's format.
+    .mise/locks/*aube-lock.yaml) tool_args+=(--lockfile "pnpm-lock.yaml:$lock") ;;
+    *aube-lock.yaml) args+=(--lockfile "pnpm-lock.yaml:$lock") ;;
     *) args+=(--lockfile "$lock") ;;
   esac
 done <<<"$locks"
 
-if [ "${#args[@]}" -eq 0 ]; then
-  echo "audit:deps: no uv.lock, bun.lock or script lock to scan."
+if [ "${#args[@]}" -eq 0 ] && [ "${#tool_args[@]}" -eq 0 ]; then
+  echo "audit:deps: no lock to scan."
   exit 0
 fi
 if ! command -v osv-scanner >/dev/null; then
   echo "audit:deps: osv-scanner is missing. Fix: mise run setup" >&2
   exit 1
 fi
-osv-scanner scan source "${args[@]}"
+# Two runs, because `--config` also replaces a project's own osv-scanner.toml files.
+status=0
+if [ "${#args[@]}" -gt 0 ]; then
+  osv-scanner scan source "${args[@]}" || status=$?
+fi
+if [ "${#tool_args[@]}" -gt 0 ]; then
+  tool_status=0
+  osv-scanner scan source --config .config/osv-scanner.toml "${tool_args[@]}" || tool_status=$?
+  if [ "$tool_status" -ne 0 ]; then status="$tool_status"; fi
+  # Any other status is a config or network error, which a new lock does not fix.
+  if [ "$tool_status" -eq 1 ]; then
+    echo "audit:deps: a tool's dependencies need a new lock. Fix: mise lock --bump npm:<tool>, then commit mise.lock and .mise/locks/." >&2
+  fi
+fi
+exit "$status"

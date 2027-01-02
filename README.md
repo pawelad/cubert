@@ -7,18 +7,18 @@ so a fix lands once in cubert and reaches each project with `mise run template:u
 
 ## What a project gets
 
-| Area         | What it does                                                                                                                                    |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tools, tasks | [mise] pins every tool and runs every task, locally and in CI. A new project starts with releases at least 7 days old.                          |
-| Git hooks    | [hk] runs formatting, linting, pinned versions, prose rules and Conventional Commits.                                                           |
-| Formatting   | [dprint] formats Markdown, TOML, JSON and YAML.                                                                                                 |
-| Linting      | [yamllint], [ShellCheck], [shfmt], [arbitre] and [zizmor] check YAML, shell and GitHub Actions.                                                 |
-| Hygiene      | [typos] checks spelling, [betterleaks] scans for secrets and [lychee] checks links offline, all in the git hooks.                               |
-| Audits       | `mise run audit` and a weekly CI job: [osv-scanner] for `uv.lock` and `bun.lock`, zizmor online audits, locked action commits and online links. |
-| Agents       | An `AGENTS.md` with shared rules for coding agents, and a section for project rules.                                                            |
-| Worktrees    | Setup that runs once for [Worktrunk], plain `git worktree add` and the agent apps built on it.                                                  |
-| CI           | GitHub Actions CI, a PR title check and [Dependabot]. [gh-actions-lock] locks each action tag to a commit in `actions.lock`.                    |
-| Optional     | [Python], TypeScript with [Bun], [Docker], [OpenTofu], [Ansible], [OpenSpec] and a [git-cliff] changelog.                                       |
+| Area         | What it does                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Tools, tasks | [mise] pins every tool and runs every task, locally and in CI. A new project starts with releases at least 7 days old.                  |
+| Git hooks    | [hk] runs formatting, linting, pinned versions, prose rules and Conventional Commits.                                                   |
+| Formatting   | [dprint] formats Markdown, TOML, JSON and YAML.                                                                                         |
+| Linting      | [yamllint], [ShellCheck], [shfmt], [arbitre] and [zizmor] check YAML, shell and GitHub Actions.                                         |
+| Hygiene      | [typos] checks spelling, [betterleaks] scans for secrets and [lychee] checks links offline, all in the git hooks.                       |
+| Audits       | `mise run audit` and a weekly CI job: [osv-scanner] for dependency locks, zizmor online audits, locked action commits and online links. |
+| Agents       | An `AGENTS.md` with shared rules for coding agents, and a section for project rules.                                                    |
+| Worktrees    | Setup that runs once for [Worktrunk], plain `git worktree add` and the agent apps built on it.                                          |
+| CI           | GitHub Actions CI, a PR title check and [Dependabot]. [gh-actions-lock] locks each action tag to a commit in `actions.lock`.            |
+| Optional     | [Python], TypeScript with [Bun], [Docker], [OpenTofu], [Ansible], [OpenSpec] and a [git-cliff] changelog.                               |
 
 [`template/docs/conventions.md`](./template/docs/conventions.md) describes the shared
 tooling in detail. Every project gets that file as `docs/conventions.md`, with more

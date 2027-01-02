@@ -73,7 +73,7 @@ path, so `check/repo` is `check:repo`:
 | `audit`              | Runs every `audit:*` task. Needs the network, so `check` skips it        |
 | `audit:actions`      | Runs zizmor's online audits, such as actions with known vulnerabilities  |
 | `audit:actions-lock` | Checks that GitHub would run each commit in `actions.lock`               |
-| `audit:deps`         | Scans `uv.lock`, `bun.lock` and script locks for known vulnerabilities   |
+| `audit:deps`         | Scans dependency and tool locks for known vulnerabilities                |
 | `audit:links`        | Checks every link in the Markdown files, URLs included                   |
 | `test`               | Runs every `test:*` task. Rejects file paths                             |
 | `test:python`        | Python option: runs `uv run pytest` on the given files, or all tests     |
@@ -254,7 +254,8 @@ Every way to create a worktree runs `mise run worktree:setup`:
    `secrets_provider: none`, and `<ansible_dir>/.vault_pass` without Proton Pass). A
    path with a trailing `/` is a directory that setup creates in the primary checkout
    first, such as `openspec/changes/`.
-3. Copies the gitignored files listed in `.worktreeinclude` (default `.env`).
+3. Copies the gitignored files listed in `.worktreeinclude` (default `/.env`). List a
+   nested file by its path: an unanchored `.env` also copies each nested `.env`.
 4. Runs `mise run install`.
 5. Writes the marker `cubert-worktree-setup-done` in the worktree's git dir.
 

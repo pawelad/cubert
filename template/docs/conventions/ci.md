@@ -89,12 +89,12 @@ how many CI minutes a project spends, so each project sets its own.
 
 `mise run audit` runs the checks that need the network:
 
-| Task                 | Finds                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------- |
-| `audit:deps`         | Known vulnerabilities in `uv.lock`, `bun.lock` and script locks, with osv-scanner   |
-| `audit:actions`      | Vulnerable actions, impostor commits and wrong version comments, with zizmor online |
-| `audit:actions-lock` | Locked commits that GitHub would not run, with `gh-actions-lock --verify`           |
-| `audit:links`        | Broken links, URLs included, with lychee                                            |
+| Task                 | Finds                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------- |
+| `audit:deps`         | Known vulnerabilities in `uv.lock`, `bun.lock`, script and tool locks, with osv-scanner |
+| `audit:actions`      | Vulnerable actions, impostor commits and wrong version comments, with zizmor online     |
+| `audit:actions-lock` | Locked commits that GitHub would not run, with `gh-actions-lock --verify`               |
+| `audit:links`        | Broken links, URLs included, with lychee                                                |
 
 Hooks and `mise run check` skip them, so they stay fast and work offline. A new advisory
 then fails the audit and never an unrelated commit. CI runs the audit from `audit.yml`,
@@ -102,7 +102,11 @@ on each push and pull request and once a week. Run it locally before a release o
 a dependency change.
 
 - `audit:deps` scans nested lockfiles too, and the ones in `.mise/locks/`, which the
-  Python tools use. So every project gets osv-scanner.
+  Python and `npm:` tools use. So every project gets osv-scanner.
+- An advisory in an `npm:` tool's lock often needs only newer dependencies:
+  `mise lock --bump npm:<tool>` resolves them again and keeps the tool's version.
+  `.config/osv-scanner.toml` ignores one that has no fix yet, until a set date. It
+  belongs to the template and applies only to these locks.
 - When app tasks audit their own locks with another scanner, list those locks in
   `AUDIT_DEPS_EXCLUDE` under `[env]` in `mise.toml`, such as
   `AUDIT_DEPS_EXCLUDE = "apps/*/uv.lock apps/*/bun.lock"`. One advisory then needs one

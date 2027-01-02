@@ -1,0 +1,10 @@
+# Template-owned. `mise run audit:deps` applies it only to the locks of the `npm:` tools
+# in mise.toml. A project cannot change their dependencies. Its own locks get no ignores.
+
+# OpenSpec pins `skills`, which needs tar 7. Every fix is in tar 8 only.
+[[PackageOverrides]]
+name = "tar"
+ecosystem = "npm"
+ignore = true
+effectiveUntil = 2027-04-01
+reason = "No OpenSpec release uses tar 8 yet"

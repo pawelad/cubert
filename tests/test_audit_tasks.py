@@ -21,21 +21,29 @@ LOCKS = [
 
 
 def audit_deps(
-    tmp_path: Path, *, scanner_status: int = 0, exclude: str | None = None
+    tmp_path: Path,
+    *,
+    scanner_status: int = 0,
+    exclude: str | None = None,
+    extra: tuple[str, ...] = (),
 ) -> tuple[Path, subprocess.CompletedProcess[str], list[str]]:
-    """Run audit:deps on a project with `LOCKS`, and return the scanner's arguments."""
+    """Run audit:deps on a project with `LOCKS`, and return the scanner's arguments.
+
+    An `extra` lock under `gone/` is staged and then deleted.
+    """
     project = render_template(tmp_path, openspec="none")
     run(["git", "init", "--quiet"], project)
-    for name in LOCKS:
+    for name in [*LOCKS, *extra]:
         lock = project / name
         lock.parent.mkdir(parents=True)
         lock.write_text("fixture\n")
     run(["git", "add", "--all"], project)
+    shutil.rmtree(project / "gone", ignore_errors=True)
     tools = tmp_path / "bin"
     tools.mkdir()
     scanner = tools / "osv-scanner"
     scanner.write_text(
-        '#!/bin/sh\nprintf "%s\\n" "$@" > "$SCANNER_CALLS"\nexit "$SCANNER_STATUS"\n'
+        '#!/bin/sh\nprintf "%s\\n" "$@" >> "$SCANNER_CALLS"\nexit "$SCANNER_STATUS"\n'
     )
     scanner.chmod(0o755)
     calls = tmp_path / "scanner-calls"
@@ -101,6 +109,43 @@ def test_audit_deps_exclude_pattern_that_matches_no_lock_fails(
     assert result.returncode == 2
     assert "apps/backnd/uv.lock, which matches no lock" in result.stderr
     assert arguments == []
+
+
+def test_audit_deps_scans_npm_tool_locks_apart_with_the_shared_config(
+    tmp_path: Path,
+) -> None:
+    tool = ".mise/locks/npm-dclint/3.1.0/aube-lock.yaml"
+    _, result, arguments = audit_deps(tmp_path, extra=(tool,))
+
+    assert result.returncode == 0, result.stderr
+    assert arguments.count("scan") == 2
+    # `--config` would replace a project's own osv-scanner.toml for the other locks.
+    assert arguments[-6:] == [
+        "scan", "source", "--config", ".config/osv-scanner.toml",
+        "--lockfile", f"pnpm-lock.yaml:{tool}",
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(("status", "hint"), [(1, True), (128, False)])
+def test_audit_deps_suggests_a_new_lock_only_for_an_advisory(
+    tmp_path: Path, status: int, hint: bool
+) -> None:
+    tool = ".mise/locks/npm-dclint/3.1.0/aube-lock.yaml"
+    _, result, _ = audit_deps(tmp_path, scanner_status=status, extra=(tool,))
+
+    assert result.returncode == status
+    assert ("mise lock --bump" in result.stderr) == hint
+
+
+def test_audit_deps_finds_a_non_ascii_path_and_skips_a_deleted_lock(
+    tmp_path: Path,
+) -> None:
+    extra = ("apps/caf\u00e9/uv.lock", "gone/uv.lock")
+    _, result, arguments = audit_deps(tmp_path, extra=extra)
+
+    assert result.returncode == 0, result.stderr
+    assert sorted(arguments[3::2])[2] == "apps/caf\u00e9/uv.lock"
+    assert "gone/uv.lock" not in arguments
 
 
 @pytest.mark.skipif(
