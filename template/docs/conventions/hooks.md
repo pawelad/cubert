@@ -171,8 +171,9 @@ Pkl rejects a second entry for one step in a `steps` block. To also check
 - **`typos`** checks spelling in text files. It has no fixer, so a false positive is
   never rewritten. Add words in a root `typos.toml`, which layers on
   `.config/typos.toml`.
-- **`lychee`** runs with `--offline`, so it checks relative links in Markdown only.
-  Exclude paths or URLs in a root `lychee.toml`, which layers on `.config/lychee.toml`.
+- **`lychee`** runs with `--offline`, so it checks relative links in Markdown only, with
+  their `#heading` anchors. Exclude paths or URLs in a root `lychee.toml`, which layers
+  on `.config/lychee.toml`.
 - **`hadolint`** (Docker option) ignores DL3008 and DL3018, because the base image tag
   pins the distro packages. Add rules to a root `.hadolint.yaml`, under `ignored`, and
   hadolint adds them to the shared ones. Do not copy the step's `check` command into

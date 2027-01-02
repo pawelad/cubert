@@ -147,7 +147,8 @@ steps {
     fix = "perl -CSD -pi -e 'if (m{\(commentLine)}) { tr/\(smartSingleQuote)/\\x27/; tr/\(smartDoubleQuote)/\"/ }' {{files}}"
   }
   ["forbid-submodules"] = Builtins.forbid_submodules
-  // Offline, so it checks relative links only. `mise run audit` checks the URLs. A root
+  // Offline, so it checks relative links and their anchors only. `mise run audit` checks
+  // the URLs, without anchors: many sites build them with JavaScript. A root
   // `lychee.toml` layers on the shared config, which lychee would not load by itself.
   // lychee applies its `exclude_path` only to files that it finds, so the step keeps
   // only the files that a walk finds. No flag drops lychee's summary line, so only a
@@ -166,7 +167,7 @@ steps {
           if printf '%s\\n' "$found" | grep -qFx -- "./$file"; then set -- "$@" "$file"; fi
         done
       fi
-      if [ "$#" -gt 0 ] && ! out="$(lychee --offline --no-progress $config "$@")"; then
+      if [ "$#" -gt 0 ] && ! out="$(lychee --offline --include-fragments --no-progress $config "$@")"; then
         printf '%s\\n' "$out"
         exit 1
       fi

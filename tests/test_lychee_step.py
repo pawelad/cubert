@@ -1,4 +1,4 @@
-"""Check the lychee hk step: config layers, path skips and clean-run output."""
+"""Check the lychee hk step: config layers, path skips, anchors and clean-run output."""
 
 from __future__ import annotations
 
@@ -83,3 +83,16 @@ def test_lychee_prints_nothing_on_a_clean_run(check: str, project: Path) -> None
 
     assert result.returncode == 0, result.stdout
     assert result.stdout + result.stderr == ""
+
+
+def test_lychee_fails_on_a_link_to_a_missing_heading(check: str, project: Path) -> None:
+    (project / "legacy/old.md").write_text("# Old\n\n## Kept section\n")
+    (project / "docs/new.md").write_text(
+        "[kept](../legacy/old.md#kept-section)\n[moved](../legacy/old.md#moved)\n"
+    )
+
+    result = run_check(check, project, "docs/new.md")
+
+    assert result.returncode != 0
+    assert "old.md#moved" in result.stdout
+    assert "old.md#kept-section" not in result.stdout
