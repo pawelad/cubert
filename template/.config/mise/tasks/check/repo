@@ -29,7 +29,10 @@ if [ -z "${CI:-}" ]; then
   fi
 fi
 
-files="$(git ls-files --cached --others --exclude-standard)"
+# quotePath would escape a path such as apps/café, and git still lists a deleted file.
+files="$(git -c core.quotePath=false ls-files --cached --others --exclude-standard \
+  | grep -E '(^|/)(CLAUDE|AGENTS)\.md$' \
+  | while IFS= read -r file; do if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\n' "$file"; fi; done || true)"
 
 claude_files="$(grep -E '(^|/)CLAUDE\.md$' <<<"$files" || true)"
 if [ -n "$claude_files" ]; then

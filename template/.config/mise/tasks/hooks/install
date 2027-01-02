@@ -27,5 +27,7 @@ if [ -e "$target" ] && ! head -n 2 "$target" | grep -Fx '# Template-owned. `mise
     echo "hooks:install: or, if it only ran worktree setup: mise run hooks:install --replace" >&2
   fi
 fi
+# `cp` fails on a symlink to its source, and would write through any other one.
+rm -f "$target"
 cp .config/git/post-checkout "$target"
 chmod +x "$target"

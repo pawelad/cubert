@@ -216,3 +216,49 @@ def test_chained_post_checkout_hook_passes_repo_guard(
     )
     assert result.returncode == 1
     assert "post-checkout worktree hook is missing or out of date" in result.stderr
+
+
+def test_hooks_install_replaces_a_symlink_to_its_own_source(tmp_path: Path) -> None:
+    project = render_template(tmp_path)
+    run(["git", "init", "--quiet", "--initial-branch", "main"], project)
+    hook = project / ".git/hooks/post-checkout"
+    hook.symlink_to("../../.config/git/post-checkout")
+
+    run(["bash", ".config/mise/tasks/hooks/install"], project)
+
+    assert not hook.is_symlink()
+    assert hook.read_text() == (project / ".config/git/post-checkout").read_text()
+
+
+def test_repo_guard_finds_a_non_ascii_path_and_skips_a_deleted_file(
+    tmp_path: Path,
+) -> None:
+    project = render_template(tmp_path)
+    run(["git", "init", "--quiet", "--initial-branch", "main"], project)
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    (tools / "hk").write_text("#!/bin/sh\nexit 0\n")
+    (tools / "hk").chmod(0o755)
+    (project / "mise.lock").write_text("lockfile_version = 3\n")
+    nested = project / "apps/caf\u00e9/AGENTS.md"
+    nested.parent.mkdir(parents=True)
+    nested.write_text("# Agents\n")
+    (project / "CLAUDE.md").write_text("# Claude\n")
+    run(["git", "add", "--all"], project)
+    (project / "CLAUDE.md").unlink()
+    (project / "apps/CLAUDE.md").symlink_to("missing.md")
+    env = project_env()
+    env.update(CI="1", PATH=f"{tools}{os.pathsep}{env['PATH']}")
+
+    result = subprocess.run(
+        ["bash", ".config/mise/tasks/check/repo"],  # noqa: S607
+        cwd=project,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 1
+    assert "apps/caf\u00e9/AGENTS.md is not linked" in result.stderr
+    assert "CLAUDE.md found: apps/CLAUDE.md." in result.stderr

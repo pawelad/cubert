@@ -3,17 +3,23 @@
 set -euo pipefail
 
 trash="$(git rev-parse --git-common-dir)/wt/trash"
-shopt -s nullglob
+shopt -s nullglob dotglob
 entries=("$trash"/*)
 if [ "${#entries[@]}" -eq 0 ]; then
   echo "Trash is empty."
   exit 0
 fi
-total="$(du -sh "$trash" | awk '{print $1}')"
+# `du` fails on an unreadable directory, and it would stop the cleanup of the rest.
+chmod -R u+rwX "$trash" 2>/dev/null || true
+total="$(du -sh "$trash" 2>/dev/null | awk '{print $1}' || true)"
 echo "Removing ${#entries[@]} worktree(s), ${total} total"
+status=0
 for entry in "${entries[@]}"; do
-  echo "  $(basename "$entry") ($(du -sh "$entry" | awk '{print $1}'))"
-  chmod -R u+w "$entry" 2>/dev/null || true
-  rm -rf "$entry"
+  echo "  ${entry##*/} ($(du -sh "$entry" 2>/dev/null | awk '{print $1}' || true))"
+  rm -rf "$entry" || status=1
 done
+if [ "$status" -ne 0 ]; then
+  echo "clean:worktree: some files stay. Another user can own them, such as root in a container." >&2
+  exit 1
+fi
 echo "Freed ${total}."
